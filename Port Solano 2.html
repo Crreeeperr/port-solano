@@ -745,7 +745,7 @@ function populateCity(story){const R=W.R,B=56;const cols=['#a31f24','#1d4e89','#
   for(let n=0;n<(story?26:10);n++){const i=Math.round(rnd(-Math.min(R,2),Math.min(R,2))),j=Math.round(rnd(-Math.min(R,2),Math.min(R,2))),s=19.2,x=i*B,z=j*B;const route=[V3(x-s,0,z-s),V3(x+s,0,z-s),V3(x+s,0,z+s),V3(x-s,0,z+s)];if(Math.random()<.5)route.reverse();const k=n%4;const h=addHuman({kind:'ped',sleeves:Math.random()<.4},route[k].x,route[k].z);h.route=route;h.leg=(k+1)%4}}
 
 /* ---------- inventory and weapons ---------- */
-function giveGun(id,cfg){if(P.inv[id]){P.inv[id].reserve+=GUNS[id].mag*2;equip(id);return}const c=cfg||defaultCfg(id),s=gunStats(id,c);P.inv[id]={cfg:c,ammo:s.mag,reserve:s.reserve};P.order=['glock','m4','pump','awp'].filter(k=>P.inv[k]);equip(id)}
+function giveGun(id,cfg){if(P.inv[id]){P.inv[id].reserve+=GUNS[id].mag*2;equip(id);return}const c=cfg||defaultCfg(id),s=gunStats(id,c);P.inv[id]={cfg:c,ammo:s.mag,reserve:s.reserve};P.order=Object.keys(GUNS).filter(k=>P.inv[k]);equip(id)}
 function equip(id){P.cur=id&&P.inv[id]?id:null;VM.reload=0;VM.swap=1;refreshView();if(P.cur){A.click(0,1600);A.click(.13,2400)}}
 function refreshView(){REFL.t=0;if(vModel)vHolder.remove(vModel);vModel=P.cur?buildViewGun(P.cur,P.inv[P.cur].cfg):buildFists();vHolder.add(vModel)}
 const stats=()=>gunStats(P.cur,P.inv[P.cur].cfg);
@@ -756,7 +756,7 @@ function panOf(p){const dx=p.x-P.pos.x,dz=p.z-P.pos.z,a=Math.atan2(dx,-dz)+P.yaw
 function fire(){const w=P.inv[P.cur];if(!w||VM.cool>0||VM.swap>.35)return;if(VM.reload>0){if(P.cur==='pump'&&w.ammo>0)VM.reload=0;else return}const s=stats();
   if(w.ammo<=0){A.click(0,3200);VM.cool=.3;if(S.autoReload)reload();return}w.ammo--;VM.cool=60/s.rpm;VM.cycle=0;
   A.shot(P.cur,s.quiet);if(P.cur==='pump'){A.click(.36,800,.35);A.click(.52,1200,.35)}if(P.cur==='awp'){A.click(.5,1900,.25);A.click(.68,1000,.3);A.click(.95,1500,.3)}
-  const moving=P.speed>.5?1.7:1,aimed=VM.ads>.8;let spread=s.spread*(aimed?(P.cur==='pump'?.7:.08)/s.ads*1:1*s.hip)*moving*(1+VM.spread)*(P.crouch>.5?.7:1);if(s.scoped&&!aimed)spread=s.spread*s.hip;
+  const moving=P.speed>.5?1.7:1,aimed=VM.ads>.8;let spread=s.spread*(aimed?(s.pellets>1?.7:.08)/s.ads*1:1*s.hip)*moving*(1+VM.spread)*(P.crouch>.5?.7:1);if(s.scoped&&!aimed)spread=s.spread*s.hip;
   camera.updateMatrixWorld();vHolder.updateMatrixWorld(true);const origin=camera.getWorldPosition(V3()),fwd=camera.getWorldDirection(V3()),right=V3().crossVectors(fwd,camera.up).normalize(),up=V3().crossVectors(right,fwd);
   let muzzle=vModel.userData.gun.localToWorld(vModel.userData.muzzle.clone());const vmz=muzzle.clone();if(s.scoped&&aimed)muzzle.set(0,-.08,-1);const mw=muzzle.clone().applyMatrix4(camera.matrixWorld);
   for(let i=0;i<s.pellets;i++){const a=rnd(0,6.3),r=Math.sqrt(Math.random())*spread;const d=fwd.clone().addScaledVector(right,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();bullet(origin,d,s,mw)}
@@ -821,13 +821,13 @@ function updateCamera(dt){const s=P.cur?stats():null;let fov=S.fov;
 function updateViewModel(dt){VM.flashT-=dt;if(VM.flashT<=0){vFlash.visible=false;vLight.intensity=0;wLight.intensity=0}
   vSun.position.copy(W.sunDir).applyQuaternion(camera.quaternion.clone().invert());
   const u=vModel&&vModel.userData;if(!u)return;if(!P.cur){vHolder.position.set(0,Math.sin(VM.bob*2)*.012,0);vHolder.rotation.set(0,0,0);return}
-  const id=P.cur,a=VM.ads*VM.ads*(3-2*VM.ads),hip=id==='glock'?V3(.115,-.12,-.4):V3(.12,-.15,-.31),sight=V3(0,-u.sightY,-u.eye);const pos=hip.lerp(sight,a);
+  const id=P.cur,a=VM.ads*VM.ads*(3-2*VM.ads),hip=GUNS[id].pistol?V3(.115,-.12,-.4):V3(.12,-.15,-.31),sight=V3(0,-u.sightY,-u.eye);const pos=hip.lerp(sight,a);
   VM.sx*=Math.exp(-9*dt);VM.sy*=Math.exp(-9*dt);const bobA=Math.min(1,P.speed/5)*(1-a*.93),run=P.speed>6?1:0;VM.run=lerp(VM.run||0,run,1-Math.exp(-9*dt));
   pos.x+=S.bob*Math.cos(VM.bob)*.011*bobA+VM.sx*(1-a*.8);pos.y+=-S.bob*Math.abs(Math.sin(VM.bob))*.012*bobA+VM.sy*(1-a*.8)+Math.sin(performance.now()/800)*.0016*(1-a)-VM.swap*.25;pos.z+=VM.kick*GUNS[id].kick*(1-a*.35);
-  let rx=VM.kick*GUNS[id].recoil*(id==='glock'?4.2:1.6)*(1-a*.6)-VM.swap*.8,ry=VM.run*.65*(1-a),rz=0;rx-=VM.run*.2;
+  let rx=VM.kick*GUNS[id].recoil*(GUNS[id].pistol?4.2:1.6)*(1-a*.6)-VM.swap*.8,ry=VM.run*.65*(1-a),rz=0;rx-=VM.run*.2;
   const gun=u.gun,mag=gun.userData.mag;mag.position.set(0,0,0);let lx=0,ly=0,lz=0;
   if(VM.reload>0){const t=1-VM.reload/VM.reloadDur,env=Math.sin(Math.PI*clamp(t,0,1));if(id==='pump'){rz+=env*.5;rx+=env*.15;lz=.2*env;ly=-.06*env}else{rx+=env*.28;rz+=env*.55;pos.y-=env*.03;const drop=t<.2?0:t<.42?(t-.2)/.22:t<.6?1:t<.82?1-(t-.6)/.22:0;mag.position.y=-drop*.3;lz=0;ly=-drop*.27;
-        const to=env*env;const m=id==='glock'?V3(.012,-.045,.0):V3(0,-.12,.2);lx=m.x*to;ly+=m.y*to*.6;lz=m.z*to}}
+        const to=env*env;const m=GUNS[id].pistol?V3(.012,-.045,.0):V3(0,-.12,.2);lx=m.x*to;ly+=m.y*to*.6;lz=m.z*to}}
   if(gun.userData.slide)gun.userData.slide.position.z=(VM.cycle<.09?Math.sin(VM.cycle/.09*Math.PI)*.032:0)+(P.inv[id].ammo===0?.028:0);
   if(gun.userData.pump){const t=(VM.cycle-.34)/.3;gun.userData.pump.position.z=t>0&&t<1?Math.sin(t*Math.PI)*.085:0;if(t>0&&t<1)rz+=Math.sin(t*Math.PI)*.12}
   if(gun.userData.bolt){const t=(VM.cycle-.45)/.65;const e=t>0&&t<1?Math.sin(t*Math.PI):0;gun.userData.bolt.position.z=e*.09;rz+=e*.28;rx+=e*.05}
@@ -913,7 +913,7 @@ const MISSIONS=[
   await fadeTo('Street level',()=>{loadWorld('city',true);place(56,-40,3.14);new Car(51,-33,-1.57,'#a31f24')});pay(5000)}},
  {name:'Heat',at:[56,-40,3.14],car:[51,-33,-1.57],need:['glock','m4'],async run(){
   G.heat=3;G.wanted=3;banner('Wanted',2);await say([['Nina (phone)','Safehouse is southeast. Get there and I can kill the trail.']]);
-  await goTo(168,174,'Reach the safehouse in the southeast',{r:9});clearWanted();await say([['Nina','Plates swapped, scanners quiet. You\'re a ghost.'],['Mack','Where\'s Eddie?'],['Nina','Sterling\'s lieutenant, Kade, is moving him tonight. He\'s meeting buyers in the town square.']]);pay(4000)}},
+  await goTo(168,174,'Reach the safehouse in the southeast',{r:9});clearWanted();await say([['Nina','Plates swapped, scanners quiet. You\'re a ghost.'],['Mack','Where\'s Eddie?'],['Nina','Sterling\'s lieutenant, Kade, is moving him soon. He\'s meeting buyers in the town square.']]);pay(4000)}},
  {name:'Overwatch',at:[168,176,0],need:['glock','awp'],give:'awp',async run(){
   await fadeTo('Roof of the Hotel Arden',()=>{place(0,-40,3.14,12);for(const h of W.humans.slice())if(h.kind==='ped')removeHuman(h);for(const c of [[0,-37.6,18,.4],[0,-50.4,18,.4],[-9.4,-44,.4,13],[9.4,-44,.4,13]])W.collide(c[0],12.4,c[1],c[2],.8,c[3]);equip('awp')});
   const kade=addHuman({kind:'enemy',gun:'glock',shirt:'#d8d4ca',pants:'#c9c2b2',sleeves:true,hp:100,accuracy:.1,dmg:5},1,6,3.14);kade.hold=true;kade.sight=8;const guards=squad(GUARD,[[-6,2],[7,4],[-2,14],[11,12]],{sight:8,accuracy:.12});guards.forEach(g=>g.hold=true);
@@ -934,7 +934,7 @@ function choose(text,opts){return new Promise(res=>{const c=$('choice'),run=G.ru
 function resetRun(){stopSpeech();G.run++;G.act=null;sideHud&&sideHud('');G.waiters.length=0;G.talk=null;G.talking=false;G.marker=null;G.beam=null;G.wanted=0;G.heat=0;G.missionFight=false;G.cine=false;G.dead=false;$('fade').style.opacity=0;$('sub').innerHTML='';$('banner').style.opacity=0;closePanels();stopEngine()}
 function snapshot(i){return{mission:i,money:G.money,inv:JSON.parse(JSON.stringify(P.inv)),cur:P.cur,unl:G.unl,prog:G.prog}}
 async function startStory(fromSave){resetRun();G.mode='story';let sv=fromSave?store.get('save',null)||G.mem:null;if(!sv)sv={mission:0,money:200,inv:{},cur:null};G.mem=sv;const run=G.run;
-  G.money=sv.money;G.unl=sv.unl||{};G.prog=sv.prog||{coll:[],done:{},best:{},fish:0};P.inv=JSON.parse(JSON.stringify(sv.inv));P.order=['glock','m4','pump','awp'].filter(k=>P.inv[k]);P.hp=100;P.armor=0;enterGame();
+  G.money=sv.money;G.unl=sv.unl||{};G.prog=sv.prog||{coll:[],done:{},best:{},fish:0};P.inv=JSON.parse(JSON.stringify(sv.inv));P.order=Object.keys(GUNS).filter(k=>P.inv[k]);P.hp=100;P.armor=0;enterGame();
   let first=true;for(let i=sv.mission;i<MISSIONS.length;i++){const m=MISSIONS[i];if(first||W.name!=='city'){loadWorld('city',true)}
     for(const h of W.humans.slice())if(h.kind!=='ped')removeHuman(h);
     if(first){place(m.at[0],m.at[1],m.at[2]);if(m.car)new Car(m.car[0],m.car[1],m.car[2],'#1d4e89');equip(sv.cur)}else if(m.car&&!P.car&&!W.cars.some(c=>c.mesh.position.distanceTo(P.pos)<25&&!c.dead)){new Car(m.car[0],m.car[1],m.car[2],'#1d4e89')}
@@ -946,7 +946,7 @@ async function startStory(fromSave){resetRun();G.mode='story';let sv=fromSave?st
 
 /* ---------- sandbox ---------- */
 function startSandbox(name){resetRun();G.mode='sandbox';G.mapName=name;P.inv={};P.order=[];P.hp=100;P.armor=100;enterGame();loadWorld(name,false);equip(null);
-  const z=P.pos.z-4,x=P.pos.x;['glock','m4','pump','awp'].forEach((id,i)=>{const px=x-2.1+i*1.4;addProp('barrier',px,z-.0,0);removeProp(W.props[W.props.length-1]);addPickup('gun',px,z,id)});
+  const z=P.pos.z-4,x=P.pos.x,gl=Object.keys(GUNS);gl.forEach((id,i)=>{const px=x-(gl.length-1)*.55+i*1.1;addProp('barrier',px,z-.0,0);removeProp(W.props[W.props.length-1]);addPickup('gun',px,z,id)});
   [[-2.5,-6],[0,-7],[2.5,-6]].forEach(([a,b],i)=>addHuman({kind:'dummy',patrol:false},x+a,z+b,0));
   objective('Sandbox · '+name[0].toUpperCase()+name.slice(1),'E picks up a gun. Q spawns things. C customizes.');banner('Sandbox',1.6)}
 const SPAWNS=[['Firearms',[['Glock 17','gun','glock'],['M4A1','gun','m4'],['Pump shotgun','gun','pump'],['AWP','gun','awp']]],['Targets and people',[['Test dummy','dummy'],['Moving dummy','mover'],['Dummy row ×5','row'],['Hostile gunman','foe'],['Civilian','ped'],['Bullseye','prop','target']]],['Objects',[['Wood crate','prop','crate'],['Explosive barrel','prop','barrel'],['Barrier','prop','barrier'],['Sofa','prop','sofa'],['Traffic cone','prop','cone'],['Car','car'],['Police car','police'],['Ammo box','pick','ammo'],['Medkit','pick','med']]]];
@@ -1190,7 +1190,7 @@ function item(grid,name,sub,price,fn,off){const b=document.createElement('button
 function closeShop(){$('shop').hidden=true;G.panel=null;G.shopCar=null;lock()}
 function openShopPanel(){$('shop').hidden=false;G.panel='shop';G.mouse.l=G.mouse.r=false;unlock()}
 function openGunShop(tab=0){const g=shopFrame('Solano Arms',['Firearms','Supplies','Attachments','Finishes'],tab,openGunShop);
-  if(tab===0)for(const id of ['glock','pump','m4','awp']){const own=P.inv[id],d=GUNS[id];item(g,d.name,`${d.mag} rounds · ${d.auto?'automatic':'semi / manual'}`,own?null:GPRICE[id],()=>{if(own){if(spend(120)){P.inv[id].reserve+=d.mag*3;toast('Ammo bought')}}else if(spend(GPRICE[id])){giveGun(id);toast(d.name+' purchased')}saveProgress();openGunShop(tab)},false);if(own){g.lastChild.querySelector('small').textContent='Owned · tap to buy 3 magazines ($120)'}}
+  if(tab===0)for(const id of Object.keys(GPRICE)){const own=P.inv[id],d=GUNS[id];item(g,d.name,`${d.mag} rounds · ${d.auto?'automatic':'semi / manual'}`,own?null:GPRICE[id],()=>{if(own){if(spend(120)){P.inv[id].reserve+=d.mag*3;toast('Ammo bought')}}else if(spend(GPRICE[id])){giveGun(id);toast(d.name+' purchased')}saveProgress();openGunShop(tab)},false);if(own){g.lastChild.querySelector('small').textContent='Owned · tap to buy 3 magazines ($120)'}}
   if(tab===1){item(g,'Ammo, all weapons','Three spare magazines each',200,()=>{if(spend(200)){for(const id of P.order)P.inv[id].reserve+=GUNS[id].mag*3;toast('Ammo bought')}openGunShop(tab)});item(g,'Body armor','Fills your armor',300,()=>{if(spend(300)){P.armor=100;toast('Armor on')}openGunShop(tab)});item(g,'First aid','Full health',100,()=>{if(spend(100)){P.hp=100;toast('Patched up')}openGunShop(tab)})}
   if(tab>=2){const slots=tab===2?['sight','grip','muzzle','mag']:['finish'];for(const sl of slots){const keys=new Set();if(sl==='finish')['tan','olive','woodland','chrome','gold'].forEach(k=>keys.add(k));else for(const id in GUNS)for(const k of GUNS[id].slots[sl])keys.add(k);
       for(const k of keys){if(FREE[sl].includes(k))continue;const nm=sl==='finish'?{tan:'Desert tan',olive:'Olive',woodland:'Woodland camo',chrome:'Chrome mirror',gold:'Gold camo'}[k]:ATT[sl][k],own=G.unl[sl+':'+k];item(g,nm,sl==='finish'?'Finish':sl[0].toUpperCase()+sl.slice(1),own?null:PRICE[k],()=>{if(!own&&spend(PRICE[k])){G.unl[sl+':'+k]=1;toast(nm+' unlocked. Press C to fit it.');saveProgress()}openGunShop(tab)},!!own);if(own)g.lastChild.querySelector('small').textContent='Unlocked'}}}
@@ -1282,6 +1282,7 @@ window.__game={G,P,nextLine,get W(){return W},startSandbox,startStory,giveGun,eq
 <script src="ps-city.js"></script>
 <script src="ps-sky.js"></script>
 <script src="ps-snd.js"></script>
+<script src="ps-gulag.js"></script>
 <script src="ps-fx.js"></script>
 <script>
 

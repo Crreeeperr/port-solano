@@ -115,9 +115,9 @@ function severLeg(an,L,dir){if(L.off)return;L.off=true;const old=L.kn,j=old.getW
  const el=document.createElement('div');el.id='wheel';el.hidden=true;$('game').appendChild(el);
  const fistSVG='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 100"><g fill="#c9966f" stroke="#2a1c12" stroke-width="3" stroke-linejoin="round"><path d="M70 30h78a18 18 0 0 1 18 18v14a22 22 0 0 1-22 22H86a22 22 0 0 1-22-22V40a8 8 0 0 1 6-10z"/><path d="M92 30v22M114 30v24M136 30v22" fill="none"/><path d="M64 52h36a11 11 0 0 1 0 22H70" fill="#d3a27c"/></g><rect x="166" y="40" width="46" height="36" rx="8" fill="#31363b" stroke="#16181b" stroke-width="3"/></svg>');
  const slots=()=>[null,...P.order.filter(id=>P.inv[id])];
- function draw(){const w=G.wheel,L=slots(),n=L.length,R=31;let h='<div class="ring">';
+ function draw(){const w=G.wheel,L=slots(),n=L.length,R=n>8?36:31,k=Math.min(1,7.2/n);let h='<div class="ring">';
    L.forEach((id,i)=>{const a=-Math.PI/2+i*2*Math.PI/n,x=Math.cos(a)*R,y=Math.sin(a)*R*.86,it=id&&P.inv[id];let img=fistSVG;if(id){try{img=gunThumb(id,it.cfg||defaultCfg(id))}catch(e){img=''}}
-     h+=`<div class="sl${i===w.sel?' on':''}" style="left:${x}vmin;top:${y}vmin">${img?`<img src="${img}">`:''}<div>${id?GUNS[id].name:'Fists'}</div><small>${id?it.ammo+' / '+it.reserve:'unarmed'}</small></div>`});
+     h+=`<div class="sl${i===w.sel?' on':''}" style="left:${x}vmin;top:${y}vmin;width:${23*k}vmin;height:${14.5*k}vmin;margin:${-7.25*k}vmin 0 0 ${-11.5*k}vmin;font-size:${1.7*Math.max(k,.8)}vmin">${img?`<img src="${img}" style="width:${20*k}vmin;height:${8.3*k}vmin">`:''}<div>${id?GUNS[id].name:'Fists'}</div><small>${id?it.ammo+' / '+it.reserve:'unarmed'}</small></div>`});
    const cur=L[w.sel];el.innerHTML=h+`</div><div class="mid">${cur?GUNS[cur].name:'Fists'}<small>release Tab to select</small></div>`}
  function openWheel(){if(G.wheel||G.mode==='menu'||G.paused||G.panel||G.dead||G.cine||P.car||BB.held)return;const L=slots();G.wheel={sel:Math.max(0,L.indexOf(P.cur)),x:0,y:0,n:L.length};el.hidden=false;draw();A.click(0,1900,.08)}
  function closeWheel(pickIt){const w=G.wheel;if(!w)return;G.wheel=null;el.hidden=true;if(pickIt){const id=slots()[w.sel]||null;if(id!==P.cur)equip(id)}}
@@ -154,7 +154,7 @@ function holdGun(h,dt){const m=h._gunM||(h._gunM=h.gun),p=h.parts;if(!m)return;c
   const mode=m.visible?h._pz||0:0;
   if(!mode){if(m.parent===tor){fr.add(m);m.position.set(.02,-.33,.06);m.rotation.set(Math.PI/2,Math.PI,0,'XYZ')}return}
   if(m.parent!==tor){tor.add(m);m.rotation.set(0,Math.PI,0,'YXZ');m.position.set(.13,.45,.1);m.userData.pa=0}
-  const u=m.userData,pist=h.gunId==='glock',k=Math.min(1,dt*12),pt=clamp(h._pt||0,-.6,.6),a=mode===2?pt:mode===3?-.62:.55,H=HOLD[pist?'pistol':'rifle'][mode];u.pa=lerp(u.pa||0,a,k);m.rotation.set(u.pa,Math.PI,0,'YXZ');
+  const u=m.userData,pist=!!(GUNS[h.gunId]&&GUNS[h.gunId].pistol),k=Math.min(1,dt*12),pt=clamp(h._pt||0,-.6,.6),a=mode===2?pt:mode===3?-.62:.55,H=HOLD[pist?'pistol':'rifle'][mode];u.pa=lerp(u.pa||0,a,k);m.rotation.set(u.pa,Math.PI,0,'YXZ');
   let tx,ty,tz;if(pist){tx=H[0];ty=H[1]+(mode===2?Math.sin(pt)*.4:0);tz=H[2]}else{/* keep the butt in the shoulder pocket whatever the muzzle is doing */const b=BUTT[h.gunId]||BUTT.m4,o=V3(b[0],b[1],b[2]).applyEuler(m.rotation);tx=H[0]-o.x;ty=H[1]-o.y;tz=H[2]-o.z}
   m.position.x=lerp(m.position.x,tx,k);m.position.y=lerp(m.position.y,ty,k);m.position.z=lerp(m.position.z,tz,k);m.updateMatrix();
   const R=u.right||[0,-.06,.05],Lf=u.left||[0,.03,-.24],rt=V3(R[0],R[1]-.012,R[2]-.01).applyMatrix4(m.matrix),lt=(pist?V3(R[0]+.03,R[1]-.03,R[2]-.012):V3(Lf[0],Lf[1]-(u.leftR||.03),Lf[2])).applyMatrix4(m.matrix);
@@ -411,7 +411,7 @@ Object.assign(PRICE,{reflex:250,ghost:150,scope:900,stubby:200,light:200,longsup
  /* solid-colour and camo finishes recolour the furniture and leave the steel alone */
  const _af=applyFinish,FM={};applyFinish=function(g,f){const col={arctic:['#e9ecef',.55,.1],crimson:['#8e1420',.45,.25],navy:['#1b2f55',.45,.25],pink:['#e2408c',.45,.2],urban:['#7b8087',.6,.15]}[f];if(!col)return _af(g,f);
    let m=FM[f];if(!m){m=FM[f]=flat(col[0],col[1],col[2]);if(f==='urban'){const cv=canvas(128),x=cv.getContext('2d');x.fillStyle='#7b8087';x.fillRect(0,0,128,128);for(let i=0;i<46;i++){x.fillStyle=pick(['#4d5258','#a3a8ae','#2f3338','#8d9298']);x.beginPath();x.ellipse(Math.random()*128,Math.random()*128,rnd(6,20),rnd(4,12),rnd(0,3),0,6.3);x.fill()}const t=texOf(cv);t.wrapS=t.wrapT=T.RepeatWrapping;m.map=t;m.color.set(0xffffff)}}
-   const sw=[GM.poly,GM.fde,GM.green,GM.rtf];g.traverse(o=>{if(o.isMesh&&sw.includes(o.material))o.material=m})};
+   const sw=[GM.poly,GM.fde,GM.green,GM.rtf,GM.slide,GM.alu];g.traverse(o=>{if(o.isMesh&&sw.includes(o.material))o.material=m})};
  openBench=function(){if(!P.cur){toast('Pick up a gun first');return}const e=$('bench'),id=P.cur,w=P.inv[id],def=GUNS[id];e.innerHTML=`<div class="head"><h2>${def.name}</h2><button data-x>Done (C)</button></div>`;
    const group=(title,slot,keys,names)=>{if(!keys||!keys.length)return;const cur=w.cfg[slot]||keys[0];e.insertAdjacentHTML('beforeend',`<h3>${title}</h3>`);const r=document.createElement('div');r.className='row';for(const k of keys){const b=document.createElement('button'),lk=!unlocked(slot,k);b.textContent=(names[k]||k)+(lk?' 🔒 $'+PRICE[k]:'');if(cur===k)b.className='on';if(lk){b.disabled=true;b.title='Buy at Solano Arms';b.style.opacity=.5}
        b.onclick=()=>{w.cfg[slot]=k;const s=gunStats(id,w.cfg);if(slot==='mag'||slot==='ammo'){const extra=w.ammo-s.mag;if(extra>0){w.reserve+=extra;w.ammo=s.mag}if(G.mode==='sandbox')w.ammo=s.mag}try{delete GTH.cache[id+JSON.stringify(w.cfg)]}catch(x){}refreshView();A.click(0,1400,.25);A.click(.09,2600,.18);const sc=e.scrollTop;openBench();$('bench').scrollTop=sc};r.appendChild(b)}e.appendChild(r)};
@@ -441,5 +441,56 @@ Object.assign(PRICE,{reflex:250,ghost:150,scope:900,stubby:200,light:200,longsup
    let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*hh,tag='🗨 '+(h._who||'')+' '+Math.round(d)+' m';
    if(behind||x<40||x>w-40||y<40||y>hh-40){/* off screen: pin to the edge on the side they are on */const dx=p.x-P.pos.x,dz=p.z-P.pos.z,a=Math.atan2(dx,-dz)+P.yaw,s=Math.sin(a),cs=Math.cos(a);tag=(s<-.3?'◀ ':'')+(cs<-.5&&Math.abs(s)<=.3?'▼ behind you · ':'')+tag+(s>.3?' ▶':'');x=clamp(w/2+s*w*.42,90,w-90);y=cs<-.5?hh*.8:hh*.45}
    sk.style.display='block';sk.style.left=x+'px';sk.style.top=y+'px';sk.textContent=tag}}
+
+/* =====================================================================================
+   16. More firearms: Desert Eagle, MP5, AK-47, M1014, M249, RPG-7 and a stun gun
+   ===================================================================================== */
+GUNS.glock.pistol=true;
+Object.assign(GUNS,{
+ deagle:{name:'Desert Eagle',mag:7,reserve:49,dmg:78,rpm:210,auto:false,recoil:.07,kick:.095,spread:.012,reload:1.8,range:170,pellets:1,pistol:true,cls:'m4',snd:['awp',1.55,.75],ext:10,
+   slots:{sight:['iron','reflex','reddot'],grip:['none','laser','light'],muzzle:['none','compensator','brake'],mag:['standard','extended'],ammo:['fmj','hp','match']}},
+ mp5:{name:'MP5',mag:30,reserve:240,dmg:24,rpm:800,auto:true,recoil:.013,kick:.022,spread:.012,reload:2,range:110,pellets:1,cls:'glock',snd:['glock',1.12,.9],ext:40,drum:50,
+   slots:{sight:['iron','reflex','reddot','holo'],grip:['none','vertical','stubby','laser','light'],muzzle:['none','suppressor','longsuppressor','compensator'],mag:['standard','extended','drum'],ammo:['fmj','hp','match','subsonic']}},
+ ak:{name:'AK-47',mag:30,reserve:210,dmg:39,rpm:600,auto:true,recoil:.027,kick:.042,spread:.012,reload:2.6,range:230,pellets:1,cls:'m4',snd:['m4',.84,1.12],ext:40,drum:75,
+   slots:{sight:['iron','reddot','holo','acog'],grip:['none','vertical','stubby','laser','light'],muzzle:['flashhider','suppressor','longsuppressor','compensator','brake'],mag:['standard','extended','drum'],ammo:['fmj','hp','match','subsonic']}},
+ m1014:{name:'M1014 auto shotgun',mag:7,reserve:42,dmg:17,rpm:230,auto:false,recoil:.085,kick:.1,spread:.06,reload:2.9,range:65,pellets:9,cls:'pump',snd:['pump',1.08,1],ext:10,
+   slots:{sight:['iron','reflex','reddot','holo'],grip:['none','laser','light','stubby'],muzzle:['none','choke','compensator','brake'],mag:['standard','extended'],ammo:['buck','slug','bird','flechette']}},
+ m249:{name:'M249 SAW',mag:100,reserve:300,dmg:30,rpm:780,auto:true,recoil:.016,kick:.03,spread:.017,reload:5.2,range:240,pellets:1,cls:'m4',snd:['m4',.93,1.05],ext:200,
+   slots:{sight:['iron','reddot','holo','acog'],grip:['none','vertical','stubby','laser','light'],muzzle:['flashhider','suppressor','compensator','brake'],mag:['standard','extended'],ammo:['fmj','hp','match']}},
+ rpg:{name:'RPG-7',mag:1,reserve:6,dmg:0,rpm:30,auto:false,recoil:.09,kick:.17,spread:.004,reload:3.4,range:400,pellets:1,rocket:true,cls:'awp',
+   slots:{sight:['iron'],grip:['none'],muzzle:['none'],mag:['standard']}},
+ taser:{name:'Stun gun',mag:2,reserve:12,dmg:1,rpm:70,auto:false,recoil:.01,kick:.02,spread:.02,reload:2.2,range:11,pellets:1,pistol:true,taser:true,cls:'glock',
+   slots:{sight:['iron'],grip:['none'],muzzle:['none'],mag:['standard']}}});
+Object.assign(GPRICE,{deagle:1600,mp5:1900,ak:2600,m1014:2400,m249:5200,rpg:9000,taser:400});
+SPAWNS[0][1].push(['Desert Eagle','gun','deagle'],['MP5','gun','mp5'],['AK-47','gun','ak'],['M1014 auto shotgun','gun','m1014'],['M249 SAW','gun','m249'],['RPG-7','gun','rpg'],['Stun gun','gun','taser']);
+if(typeof BUTT!=='undefined')Object.assign(BUTT,{ak:[0,-.03,.352],mp5:[0,0,.355],m1014:[0,-.026,.38],m249:[0,.012,.39],rpg:[0,.04,.2]});
+const ROCKETS=[];
+function fireRocket(from,d){const m=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(.045,.02,.3,10),flat('#3d4a2c',.6,.3)),n=new T.Mesh(new T.ConeGeometry(.045,.16,10),flat('#3d4a2c',.6,.3));b.rotation.x=-Math.PI/2;n.rotation.x=-Math.PI/2;n.position.z=-.23;m.add(b,n);m.position.copy(from);m.lookAt(from.clone().add(d));W.scene.add(m);
+  const l=new T.PointLight(0xffa040,2.2,14,2);m.add(l);ROCKETS.push({m,d:d.clone().normalize(),v:28,t:0,w:W});for(let i=0;i<10;i++)particle(from,d.clone().multiplyScalar(-rnd(2,9)).add(V3(rnd(-1.5,1.5),rnd(-.3,1.5),rnd(-1.5,1.5))),{color:0xbdb6ac,s:rnd(.4,.9),grow:2.2,life:rnd(.6,1.4),g:-.3,op:.5})}
+function rocketTick(dt){for(let i=ROCKETS.length-1;i>=0;i--){const r=ROCKETS[i];if(r.w!==W){ROCKETS.splice(i,1);continue}r.t+=dt;r.v=Math.min(95,r.v+130*dt);const p=r.m.position,step=r.v*dt;let hit=null;const wr=W.ray(p,r.d,step+.25);if(wr)hit=p.clone().addScaledVector(r.d,Math.max(0,wr.t-.15));
+    if(!hit)for(const h of W.humans){if(!h.alive)continue;const c=h.chest(),v=c.clone().sub(p),pr=v.dot(r.d);if(pr>-.5&&pr<step+.6&&v.lengthSq()-pr*pr<.7&&r.t>.04){hit=c;break}}
+    if(!hit)for(const c of W.cars){if(c===P.car)continue;const q=c.mesh.position;if(Math.abs(q.x-p.x)<2.2&&Math.abs(q.z-p.z)<2.2&&Math.abs(q.y+1-p.y)<1.6&&r.t>.05){hit=p.clone();break}}
+    if(hit||r.t>7){W.scene.remove(r.m);ROCKETS.splice(i,1);explode((hit||p).clone().setY(Math.max(.3,(hit||p).y)),1.3);continue}
+    p.addScaledVector(r.d,step);r.d.y-=dt*.012;r.d.normalize();r.m.rotation.z+=dt*9;particle(p.clone().addScaledVector(r.d,-.3),V3(rnd(-.4,.4),rnd(0,.6),rnd(-.4,.4)),{color:0xcfc8be,s:rnd(.25,.5),grow:1.8,life:rnd(.7,1.5),g:-.25,op:.45});
+    particle(p.clone().addScaledVector(r.d,-.22),r.d.clone().multiplyScalar(-3),{map:FX.flash,add:true,s:.5,life:.05,g:0})}}
+/* a stun: the body locks up and shakes, sparks crawl over it, and it does no real harm */
+function taze(h,sec=5.5){if(!h.alive)return;h.stun=Math.max(h.stun||0,sec);h.tazed=sec;h.brawl=0;h.punchT=0;if(h.gun&&h.kind!=='cop'&&Math.random()<.5&&h.gun.parent){/* drops what it was holding */}
+  const c=h.chest();for(let i=0;i<14;i++)particle(c.clone().add(V3(rnd(-.3,.3),rnd(-.5,.5),rnd(-.3,.3))),V3(rnd(-2,2),rnd(0,3),rnd(-2,2)),{color:0x9fd8ff,add:true,s:.05,grow:0,life:rnd(.1,.35),g:6,op:1});
+  try{const pan=panOf(c),d=c.distanceTo(P.pos),v=clamp(7/(5+d),.03,.7);for(let k=0;k<9;k++)A.tone({f:rnd(1900,3200),dur:.03,gain:.09*v,type:'square',at:k*.055,pan,wet:false});A.hiss({f:4200,type:'highpass',dur:.55,gain:.16*v,pan})}catch(e){}
+  if(!h.mute&&h.kind!=='dummy')bark(h,pick(['Aaagh!','Gnnnh!','Stop! Stop!']))}
+{const _b=bullet;bullet=function(o,d,s,mz){if(s.rocket){fireRocket((mz||o).clone(),d);return}_b(o,d,s,mz)};
+ const _t=tick;tick=function(dt){_t(dt);if(ROCKETS.length&&!G.paused)rocketTick(dt)};
+ const _gs=gunStats;gunStats=function(id,c){const s=_gs(id,c),D=GUNS[id];if(D.ext&&c.mag==='extended')s.mag=D.ext;if(D.drum&&c.mag==='drum')s.mag=D.drum;if(D.ext||D.drum)s.reserve=Math.max(D.reserve,s.mag*(id==='m249'?2:4));if(D.rocket||D.taser)s.reserve=D.reserve;return s};
+ const _sh=A.shot;A.shot=function(kind,quiet,vol=1,pan=0){const D=GUNS[kind];
+   if(kind==='rpg'){this.hiss({f:900,to:240,dur:.9,gain:.75*vol,pan,attack:.01});this.hiss({f:3600,type:'highpass',dur:.35,gain:.3*vol,pan});this.tone({f:90,to:38,dur:.35,gain:.7*vol,pan,attack:.002});return}
+   if(kind==='taser'){for(let k=0;k<7;k++)this.tone({f:rnd(2000,3400),dur:.03,gain:.1*vol,type:'square',at:k*.05,pan,wet:false});this.hiss({f:5000,type:'highpass',dur:.4,gain:.15*vol,pan});this.click(0,1800,.3*vol);return}
+   if(!D||!D.snd)return _sh.call(this,kind,quiet,vol,pan);SND.rk=D.snd[1];try{_sh.call(this,D.snd[0],quiet,vol*D.snd[2],pan)}finally{SND.rk=1}if(kind==='deagle'&&!quiet)this.tone({f:95,to:38,dur:.2,gain:.45*vol,pan,attack:.001})};
+ /* gore and wound code only knows the four original classes, so new guns report their nearest class */
+ for(const C of [Human,Animal]){const _hit=C.prototype.hit;C.prototype.hit=function(part,dmg,point,dir,o){if(o&&o.wep==='taser'){if(C===Human){taze(this);if(this.kind==='ped'&&!this.jailed)panic(this,'flee',10)}else this.stun=3;return}
+     const D=o&&GUNS[o.wep];if(D&&D.cls)o=Object.assign({},o,{wep:D.cls});return _hit.call(this,part,dmg,point,dir,o)}}
+ const _hu=Human.prototype.update;Human.prototype.update=function(dt){_hu.call(this,dt);if(this.tazed>0&&this.alive){this.tazed-=dt;const p=this.parts,j=()=>rnd(-.22,.22);for(const n of ['armL','armR','foreL','foreR','head'])if(p[n]&&!p[n].userData.gone){p[n].rotation.x+=j();p[n].rotation.z+=j()*.6}
+     if(Math.random()<dt*9)particle(this.chest().add(V3(rnd(-.3,.3),rnd(-.6,.5),rnd(-.3,.3))),V3(rnd(-1,1),rnd(0,2),rnd(-1,1)),{color:0x9fd8ff,add:true,s:.04,grow:0,life:.2,g:5,op:1})}};
+ /* solid colours and camo now cover the metal as well as the furniture, on every gun */
+ const _af=applyFinish;applyFinish=function(g,f){_af(g,f);if(f==='woodland'){g.traverse(o=>{if(o.isMesh&&(o.material===GM.slide||o.material===GM.rtf))o.material=GM.camo})}}}
 
 init();

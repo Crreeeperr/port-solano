@@ -1,6 +1,12 @@
 # Port Solano
 
-A first-person crime game that runs in the browser (three.js). Story mode, hostage rescue with a run timer, and a sandbox with five maps.
+A first-person crime game that runs in the browser (three.js). Story mode, hostage rescue with a run timer, and a sandbox with six maps.
+
+## Corrective Colony No. 9
+
+The `siberia` map is a prison camp that runs on a clock: morning count, mess hall, work details, free time, evening count, lights out. All thirty inmates and twenty guards have a name, a temperament, a job or post, and a memory. Inmates slack off when no guard can see them, hold grudges against guards who shove them, and only start a fight when the guard is alone (unless their temper is past caring). Guards walk their posts, take stove breaks when someone can cover them, scold slackers, back each other up, stun and march troublemakers to the hole, and look busy when the Colonel inspects. Look at anyone to read who they are and what they are thinking. The story mission *Permafrost* takes place here.
+
+Eleven firearms, including a stun gun and an RPG-7. Eight secrets are hidden across the maps; the main menu keeps count.
 
 ## Play
 
