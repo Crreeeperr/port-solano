@@ -87,23 +87,59 @@ function nadeTick(dt){for(let i=NADE.list.length-1;i>=0;i--){const n=NADE.list[i
       if(n.mine){NADE.kills=0;const alive=W.humans.filter(h=>h.alive&&h.kind!=='dummy').length;NADE.on=true;try{explode(at,1.2)}finally{NADE.on=false}const k=alive-W.humans.filter(h=>h.alive&&h.kind!=='dummy').length;if(k>0){achieve('nade');achStat('kills',k)}if(k>=3)achieve('boom')}
       else{/* somebody else's: looks and sounds the same, the damage is theirs to report */try{A.boom(clamp(18/(1+at.distanceTo(P.pos)),.15,1))}catch(e){}for(let j=0;j<26;j++)particle(at,V3(rnd(-5,5),rnd(0,6),rnd(-5,5)),{color:pick([0xffb030,0xff6410,0xffe08a]),add:true,s:rnd(.4,1.3),grow:2,life:rnd(.2,.55),g:1});for(let j=0;j<14;j++)particle(at,V3(rnd(-2,2),rnd(1,4),rnd(-2,2)),{color:0x2b2826,s:rnd(.6,1.4),grow:1.8,life:rnd(1.2,2.6),g:-.6,op:.7})}}}}
 {const _ex=explode;explode=function(p,k){if(NADE.on)return _ex(p,k);const a=W.humans.filter(h=>h.alive&&h.kind!=='dummy').length;_ex(p,k);if(a-W.humans.filter(h=>h.alive&&h.kind!=='dummy').length>=3)achieve('boom')};
- const _rr=resetRun;resetRun=function(){_rr();P.nades=4;NADE.list.length=0;BURST.n=0;LEAN.t=0;INSP.on=false;if(DUEL.on&&!DUEL.starting)duelEnd(true);const p=$('achPanel');if(p)p.hidden=true}}
+ const _rr=resetRun;resetRun=function(){_rr();P.nades=4;NADE.list.length=0;BURST.n=0;LEAN.t=0;INSP.on=false;DROP.list.length=0;CROUCH.on=false;if(DUEL.on&&!DUEL.starting)duelEnd(true);const p=$('achPanel');if(p)p.hidden=true}}
 
 /* =====================================================================================
    5. Weapon inspect: turn it over, look down the side; the revolver swings its cylinder out and spins it
    ===================================================================================== */
 const INSP={on:false,t:0,dur:3.4,spin:0};
-function inspectStart(){if(!P.cur||P.car||VM.reload>0||VM.ads>.3||INSP.on)return;INSP.on=true;INSP.t=0;INSP.id=P.cur;INSP.dur=P.cur==='sw500'?4.4:3.4;INSP.spin=0;INSP.clicks=0;achieve('inspect');try{A.click(0,1400,.2);A.click(.5,900,.18)}catch(e){}}
-function inspectEnd(){if(!INSP.on)return;INSP.on=false;const c=inspectCyl();if(c){c.position.set(0,.042,-.045);c.rotation.set(0,0,0)}}
-function inspectCyl(){try{const u=vModel&&vModel.userData.gun&&vModel.userData.gun.userData;return u&&u.cyl&&u.cyl.parent?u.cyl:null}catch(e){return null}}
-function inspectTick(dt){if(!INSP.on)return;if(P.cur!==INSP.id||VM.reload>0||VM.ads>.3||P.car||G.dead||G.mouse.l){inspectEnd();return}INSP.t+=dt;const t=INSP.t,T_=INSP.dur;if(t>=T_){inspectEnd();return}
-  const sm=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)},inK=sm(0,.45,t),outK=1-sm(T_-.45,T_,t),k=inK*outK,ph=sm(.5,T_*.5,t)-sm(T_*.55,T_-.5,t)*0;
-  /* raise, roll one way to show the left side, then the other */
-  const roll=Math.sin(clamp((t-.3)/(T_-.6),0,1)*Math.PI*2)*.95,pist=GUNS[P.cur].pistol;
-  vHolder.position.x+=-.07*k;vHolder.position.y+=(pist?.07:.05)*k;vHolder.position.z+=(pist?.04:.1)*k;vHolder.rotation.x+=.32*k;vHolder.rotation.y+=(.55+roll*.35)*k;vHolder.rotation.z+=(roll*.9-.15)*k;
-  const c=inspectCyl();if(c){const o=sm(.7,1.15,t)*(1-sm(T_-1.15,T_-.7,t));c.position.set(-.036*o,.042-.016*o,-.045);
-    if(o>.9){const sp=24*Math.max(0,1-(t-1.15)/(T_-2.5));INSP.spin+=sp*dt;const cl=Math.floor(INSP.spin/1.2566);if(cl>INSP.clicks){INSP.clicks=cl;try{A.click(0,rnd(2600,3000),.12)}catch(e){}}if(INSP.spin>12)achieve('spin')}
-    c.rotation.z=INSP.spin;if(o<.05&&t>T_-.8)c.rotation.z=0}}
+const ism=(a,b,x)=>{const k=clamp((x-a)/(b-a),0,1);return k*k*(3-2*k)},ipl=(a,b,c,d,x)=>ism(a,b,x)*(1-ism(c,d,x)),IK=(...k)=>[[0,0,0,0,0,0,0],...k,[k[k.length-1][0]+.5,0,0,0,0,0,0]];
+/* one routine per weapon: [time, x, y, z, pitch, yaw, roll] offsets from the hip pose */
+const INSP_K={
+ glock:IK([.45,-.06,.06,.05,.25,.6,-.2],[1.3,-.07,.07,.07,.3,.72,-.35],[1.95,-.03,.06,.05,.2,-.5,.5],[2.6,-.03,.05,.04,.15,-.45,.4]),                               /* press check, then the other side */
+ g18:IK([.4,-.08,.05,.06,.45,.2,.95],[1.5,-.08,.055,.06,.45,.22,.9],[2.15,-.05,.08,.09,.2,.95,-.1],[2.9,-.05,.08,.09,.18,.9,-.12]),                                 /* flat cant, magazine half out, selector up close */
+ deagle:IK([.45,-.07,.02,.06,1.1,.35,-.15],[1.65,-.07,.02,.06,1.1,.38,-.15],[1.8,-.07,.03,.06,.9,.36,-.3],[2.3,-.04,.07,.05,.2,-.55,.5],[2.9,-.04,.07,.05,.2,-.5,.45]), /* muzzle up, slide locked back and dropped */
+ sw500:IK([.5,-.07,.07,.05,.3,.5,-.5],[3.2,-.07,.07,.05,.3,.55,-.45],[3.42,-.07,.07,.05,.25,.5,.3],[3.8,-.06,.06,.04,.25,.4,-.2]),                                   /* cylinder out, spun, flicked shut */
+ mp5:IK([.45,-.03,.05,.08,.2,.5,-.3],[1.8,-.03,.05,.08,.22,.52,-.32],[1.92,-.03,.03,.08,.12,.5,-.62],[2.4,-.02,.05,.06,.15,-.4,.5],[3,-.02,.05,.06,.15,-.38,.45]),  /* handle locked back, slapped home */
+ m4:IK([.5,-.05,0,.1,1,.2,-.2],[1.7,-.05,0,.1,1.02,.22,-.2],[2.25,-.04,.05,.08,.25,.7,-.4],[2.95,-.04,.05,.08,.25,.66,-.38]),                                       /* muzzle up, magazine out and back */
+ ak:IK([.45,-.02,.06,.08,.15,-.55,.7],[1.4,-.02,.06,.08,.15,-.55,.72],[1.9,-.06,.05,.08,.3,.6,-.3],[2.9,-.06,.05,.08,.3,.6,-.3]),                                   /* bolt racked on the right, magazine rocked */
+ hk91:IK([.5,-.08,-.02,.12,.9,.3,.1],[1.45,-.08,-.02,.12,.9,.3,.1],[1.58,-.08,-.04,.12,.8,.3,-.22],[2.2,-.04,.05,.06,.25,.75,-.5],[3,-.04,.05,.06,.25,.72,-.48]),   /* cocking handle back, chopped forward */
+ pump:IK([.55,-.05,.09,.08,.2,.3,-2.5],[1.9,-.05,.09,.08,.2,.3,-2.5],[2.5,-.04,.05,.05,.25,.6,-.4],[3,-.04,.05,.05,.25,.6,-.4]),                                    /* rolled belly-up, half racked */
+ m1014:IK([.45,-.02,.05,.07,.1,-.5,.9],[1.4,-.02,.05,.07,.1,-.5,.9],[1.9,-.07,.06,.05,.35,.8,-.2],[2.6,-.07,.06,.05,.35,.78,-.2]),                                  /* chamber check on the right */
+ awp:IK([.5,-.06,.03,.1,.15,-.4,.5],[1.8,-.06,.03,.1,.15,-.4,.5],[2.3,-.1,.02,.06,.1,.9,-.15],[3.1,-.1,.02,.06,.1,.88,-.15]),                                       /* bolt drawn, a long look down the side */
+ m99:IK([.7,-.04,-.03,.06,-.22,.35,-.25],[1.7,-.04,-.03,.06,-.22,.35,-.25],[2.4,-.1,.04,.08,.2,1,-.1],[3.4,-.1,.04,.08,.2,.98,-.1]),                                /* muzzle rested low, breech opened */
+ m249:IK([.5,-.04,.04,.08,.3,.5,-.6],[1.9,-.04,.04,.08,.3,.5,-.6],[2.8,-.03,.05,.07,.2,-.3,.4],[3.4,-.03,.05,.07,.2,-.3,.4]),                                       /* belt box shaken, handle pulled */
+ rpg:IK([.6,-.02,.05,.05,.1,1.35,0],[2.1,-.02,.05,.05,.1,1.35,0],[2.7,-.05,.06,.05,.3,-.5,.2],[3.3,-.05,.06,.05,.3,-.5,.2]),                                        /* turned side-on, rocket seated */
+ taser:IK([.4,-.08,.08,.06,.3,.5,-.2],[1.7,-.08,.08,.06,.3,.5,-.2],[2.2,-.05,.07,.05,.2,-.4,.4],[2.7,-.05,.07,.05,.2,-.4,.4])};                                     /* spark test */
+function inspCharge(u,d){if(u.charge){if(INSP.c0===undefined)INSP.c0=u.charge.position.z;u.charge.position.z=INSP.c0+d}}
+const INSP_P={
+ glock:(u,t)=>{if(u.slide)u.slide.position.z+=.014*ipl(.7,.9,1.15,1.25,t)},
+ g18:(u,t)=>{u.mag.position.y=-.07*ipl(.6,.85,1.15,1.3,t)},
+ deagle:(u,t)=>{if(u.slide)u.slide.position.z+=.03*ipl(.7,.95,1.7,1.76,t)},
+ sw500:(u,t,dt)=>{const c=u.cyl;if(!c)return;const o=ipl(.7,1.1,3.1,3.3,t);c.position.set(-.04*o,.035-.02*o,-.0455);
+   if(o>.9){INSP.spin+=26*Math.max(0,1-(t-1.1)/1.7)*dt;const cl=Math.floor(INSP.spin/1.2566);if(cl>INSP.clicks){INSP.clicks=cl;try{A.click(0,rnd(2600,3000),.12)}catch(e){}}if(INSP.spin>12)achieve('spin')}
+   c.rotation.z=o<.05&&t>3?0:INSP.spin},
+ mp5:(u,t)=>inspCharge(u,.05*ipl(.55,.8,1.85,1.9,t)),
+ m4:(u,t)=>{u.mag.position.y=-.14*ipl(.7,1,1.35,1.6,t)},
+ ak:(u,t)=>{inspCharge(u,.07*ipl(.8,1.05,1.15,1.2,t));u.mag.rotation.x=-.22*ipl(2,2.2,2.45,2.6,t)},
+ hk91:(u,t)=>inspCharge(u,.07*ipl(.9,1.2,1.5,1.55,t)),
+ pump:(u,t)=>{if(u.pump)u.pump.position.z+=.07*ipl(.9,1.1,1.35,1.5,t)},
+ m1014:(u,t)=>inspCharge(u,.05*ipl(.75,1,1.15,1.2,t)),
+ awp:(u,t)=>{if(u.bolt)u.bolt.position.z+=.07*ipl(.8,1.1,1.5,1.75,t)},
+ m99:(u,t)=>{if(u.bolt)u.bolt.position.z+=.09*ipl(.9,1.3,1.6,1.9,t)},
+ m249:(u,t)=>{u.mag.rotation.z=Math.sin(t*14)*.06*ipl(1,1.1,1.7,1.8,t);inspCharge(u,.05*ipl(2,2.25,2.35,2.4,t))},
+ rpg:(u,t)=>{u.mag.position.z=-.1*ipl(1,1.3,1.7,2,t)},
+ taser:(u,t)=>{if(t>.8&&t<1.6){vHolder.position.x+=rnd(-1,1)*.0025;vHolder.position.y+=rnd(-1,1)*.0025;if(Math.random()<.35)try{A.click(0,rnd(3200,5200),.07)}catch(e){}}}};
+/* sound cues: [time, pitch] */
+const INSP_S={glock:[[.75,1700],[1.2,1200]],g18:[[.65,900],[1.25,1400]],deagle:[[.8,1100],[1.72,800]],sw500:[[.75,1500],[3.25,700]],mp5:[[.7,1300],[1.88,600]],m4:[[.8,900],[1.55,1300]],ak:[[.95,1000],[1.18,650]],hk91:[[1.1,1200],[1.53,600]],
+  pump:[[1,800],[1.45,650]],m1014:[[.9,1000],[1.18,700]],awp:[[.95,1500],[1.7,900]],m99:[[1.1,1100],[1.85,600]],m249:[[2.15,900],[2.38,650]],rpg:[[1.2,500],[1.95,700]],taser:[]};
+function inspectU(){try{const u=vModel&&vModel.userData;return u&&u.gun?u:null}catch(e){return null}}
+function inspectStart(){if(!P.cur||P.car||VM.reload>0||VM.ads>.3||INSP.on)return;const K=INSP_K[P.cur]||INSP_K.glock;INSP.on=true;INSP.t=0;INSP.id=P.cur;INSP.K=K;INSP.dur=K[K.length-1][0];INSP.spin=0;INSP.clicks=0;INSP.c0=undefined;achieve('inspect');try{A.click(0,1400,.2)}catch(e){}}
+function inspectEnd(){if(!INSP.on)return;INSP.on=false;const u=inspectU();if(!u)return;if(u.mag)u.mag.rotation.set(0,0,0);if(u.charge&&INSP.c0!==undefined)u.charge.position.z=INSP.c0;INSP.c0=undefined;if(u.cyl){u.cyl.position.set(0,.035,-.0455);u.cyl.rotation.set(0,0,0)}}
+function inspectTick(dt){if(!INSP.on)return;if(P.cur!==INSP.id||VM.reload>0||VM.ads>.3||P.car||G.dead||G.mouse.l){inspectEnd();return}const t0=INSP.t;INSP.t+=dt;const t=INSP.t,K=INSP.K;if(t>=INSP.dur){inspectEnd();return}
+  let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],k=ism(a[0],b[0],t),v=j=>a[j]+(b[j]-a[j])*k,long=!GUNS[P.cur].pistol;
+  vHolder.position.x+=v(1);vHolder.position.y+=v(2);vHolder.position.z+=v(3)+(long?.04*Math.min(1,Math.abs(v(5))):0);vHolder.rotation.x+=v(4);vHolder.rotation.y+=v(5);vHolder.rotation.z+=v(6);
+  const u=inspectU(),f=INSP_P[P.cur];if(u&&f)f(u,t,dt);for(const s of INSP_S[P.cur]||[])if(s[0]>t0&&s[0]<=t)try{A.click(0,s[1],.16)}catch(e){}}
 
 /* =====================================================================================
    6. Lean toggle
@@ -147,12 +183,12 @@ function rescueSave(){if(G.mode!=='rescue')return;const o={};for(const id in P.i
        talk directly (WebRTC through PeerJS); hits are reported by whoever fired. First to five rounds.
    ===================================================================================== */
 const DUEL={on:false,starting:false,peer:null,conn:null,host:false,map:'warehouse',score:[0,0],av:null,tgt:null,sendT:0,over:false};
-const DUEL_AT={siberia:[0,24],forest:null,city:null,warehouse:null,office:null,house:null};
+
 function duelLib(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load the networking library. Check your connection.'));document.head.appendChild(s)})}
 function duelMsg(t){const e=$('duelMsg');if(e)e.textContent=t}
 function duelPanel(){let p=$('duelPanel');if(!p){p=document.createElement('div');p.id='duelPanel';p.style.cssText='position:fixed;inset:0;z-index:25;background:rgba(8,10,14,.94);overflow:auto;padding:5vmin;font:15px system-ui,sans-serif;color:#e8e8e8';document.body.appendChild(p)}
-  const maps=Object.keys(MAPS).filter(m=>m in DUEL_AT);
-  p.innerHTML=`<h2 style="margin:0 0 6px">1v1 online</h2><p style="opacity:.75;max-width:640px">A duel in a walled-off corner of any map. First to five rounds. One of you hosts and reads out the code; the other joins with it. Same loadout for both.</p><h3>Arena</h3><div class="row" id="duelMaps">${maps.map(m=>`<button class="big${m===DUEL.map?' on':''}" data-m="${m}">${m}</button>`).join('')}</div><h3>Play</h3><div class="row"><button class="big" id="duelHost">Host a match</button><input id="duelCode" maxlength="5" placeholder="CODE" style="font:600 20px monospace;width:110px;text-transform:uppercase;padding:8px;background:#14171c;color:#fff;border:1px solid #444;border-radius:6px;text-align:center"><button class="big" id="duelJoin">Join</button></div><p id="duelMsg" style="min-height:1.4em;color:#ffd27a;font-size:17px"></p><button class="big" id="duelClose">Back</button>`;
+  const maps=Object.keys(ARENA);
+  p.innerHTML=`<h2 style="margin:0 0 6px">1v1 online</h2><p style="opacity:.75;max-width:640px">A duel in a small arena built for two: both ends are identical, there is cover everywhere, and neither spawn can see the other. First to five rounds. One of you hosts and reads out the code; the other joins with it. Same loadout for both.</p><h3>Arena</h3><div class="row" id="duelMaps">${maps.map(m=>`<button class="big${m===DUEL.map?' on':''}" data-m="${m}">${m}</button>`).join('')}</div><h3>Play</h3><div class="row"><button class="big" id="duelHost">Host a match</button><input id="duelCode" maxlength="5" placeholder="CODE" style="font:600 20px monospace;width:110px;text-transform:uppercase;padding:8px;background:#14171c;color:#fff;border:1px solid #444;border-radius:6px;text-align:center"><button class="big" id="duelJoin">Join</button></div><p id="duelMsg" style="min-height:1.4em;color:#ffd27a;font-size:17px"></p><button class="big" id="duelClose">Back</button>`;
   p.hidden=false;for(const b of p.querySelectorAll('#duelMaps button'))b.onclick=()=>{DUEL.map=b.dataset.m;for(const o of p.querySelectorAll('#duelMaps button'))o.classList.toggle('on',o===b)};
   $('duelClose').onclick=()=>{p.hidden=true;if(!DUEL.on)duelEnd(true)};$('duelHost').onclick=()=>{A.init();duelHost(DUEL.map)};$('duelJoin').onclick=()=>{A.init();duelJoin($('duelCode').value)}}
 function duelHost(map){duelEnd(true);duelMsg('Opening a room…');return duelLib().then(()=>new Promise((res,rej)=>{const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join(''),peer=new Peer('psolano-'+code);DUEL.peer=peer;DUEL.host=true;DUEL.map=map;
@@ -164,12 +200,10 @@ function duelJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z]/g,''
 function duelWire(c){DUEL.conn=c;c.on('data',duelData);c.on('close',()=>{if(DUEL.on&&!DUEL.over){toast('Your opponent left the match');duelEnd();showMenu()}})}
 function duelSend(o){try{if(DUEL.conn&&DUEL.conn.open)DUEL.conn.send(o)}catch(e){}}
 function duelEnd(quiet){const was=DUEL.on;DUEL.on=false;DUEL.over=false;try{if(DUEL.conn)DUEL.conn.close()}catch(e){}try{if(DUEL.peer)DUEL.peer.destroy()}catch(e){}DUEL.conn=DUEL.peer=null;DUEL.av=null;if(!quiet&&was)duelMsg('Match ended.')}
-function duelSpot(i){const c=DUEL.c,x=c.x+(i?9:-9);let s=[x,c.z];try{s=freeSpot(x,c.z,c.y,.5)}catch(e){}return{x:s[0],z:s[1],yaw:i?Math.PI/2:-Math.PI/2}}
-function duelStart(map){DUEL.starting=true;resetRun();G.mode='duel';G.mapName=map;P.inv={};P.order=[];enterGame();loadWorld(map,false);DUEL.starting=false;DUEL.on=true;DUEL.over=false;DUEL.score=[0,0];const p=$('duelPanel');if(p)p.hidden=true;
+function duelSpot(i){return{x:i?12.5:-12.5,z:0,yaw:i?Math.PI/2:-Math.PI/2}}
+function duelStart(map){DUEL.starting=true;resetRun();G.mode='duel';G.mapName=map;P.inv={};P.order=[];if(!ARENA[map])map='warehouse';enterGame();loadWorld('arena-'+map,false);DUEL.starting=false;DUEL.on=true;DUEL.over=false;DUEL.score=[0,0];const p=$('duelPanel');if(p)p.hidden=true;
   for(const h of W.humans.slice())removeHuman(h);if(W.gul)W.gul=null;
-  const at=DUEL_AT[map],c=DUEL.c=at?V3(at[0],0,at[1]):W.spawnAt.clone(),H=12,wall=new T.MeshStandardMaterial({color:0x30363d,roughness:.8,transparent:true,opacity:.55}),stripe=glow(0xffb020);
-  for(const[dx,dz,w,d]of [[0,-H,2*H+.6,.3],[0,H,2*H+.6,.3],[-H,0,.3,2*H],[H,0,.3,2*H]]){const m=new T.Mesh(new T.BoxGeometry(w,5,d),wall);m.position.set(c.x+dx,c.y+2.5,c.z+dz);W.scene.add(m);const s=new T.Mesh(new T.BoxGeometry(w+.02,.12,d+.02),stripe);s.position.set(c.x+dx,c.y+1.2,c.z+dz);W.scene.add(s);W.collide(c.x+dx,c.y+2.5,c.z+dz,w,5,d,true)}
-  for(const[dx,dz]of [[-4,-5],[4,5],[0,0],[-5,5],[5,-5]]){try{if(!W.blocked(c.x+dx,c.z+dz,c.y,1.7,.8)){const m=new T.Mesh(new T.BoxGeometry(1.6,1.3,1.6),M.crate||M.wood);m.position.set(c.x+dx,c.y+.65,c.z+dz);m.castShadow=true;W.scene.add(m);W.collide(c.x+dx,c.y+.65,c.z+dz,1.6,1.3,1.6)}}catch(e){}}
+  const c=DUEL.c=V3(0,0,0);
   const me=duelSpot(DUEL.host?0:1),ot=duelSpot(DUEL.host?1:0);W.spawnAt.set(me.x,c.y,me.z);DUEL.me=me;place(me.x,me.z,me.yaw,c.y);
   const av=DUEL.av=addHuman({kind:'npc',name:'Opponent',shirt:'#8a2a2a',pants:'#22252a',cap:'#111',sleeves:true},ot.x,ot.z,ot.yaw+Math.PI,c.y);av.duel=true;av.mute=true;DUEL.tgt={x:ot.x,y:c.y,z:ot.z,yaw:ot.yaw,c:0};
   av.update=function(dt){const t=DUEL.tgt,p=this.root.position,k=1-Math.exp(-14*dt);const moved=Math.hypot(t.x-p.x,t.z-p.z);p.x+=(t.x-p.x)*k;p.y+=(t.y-p.y)*k;p.z+=(t.z-p.z)*k;let dy=t.yaw+Math.PI-this.root.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));this.root.rotation.y+=dy*k;this.root.scale.y=lerp(this.root.scale.y,t.c>.5?.72:1,k);
@@ -182,7 +216,7 @@ function duelRound(won){if(DUEL.over)return;DUEL.score[won?0:1]++;duelHud();cons
   if(fin){DUEL.over=true;banner(won?'Victory':'Defeat',4);if(won)achieve('duel');const run=G.run;setTimeout(()=>{if(run===G.run){duelEnd(true);showMenu()}},4500);return}
   banner(won?'Round won':'Round lost',2);const run=G.run,av=DUEL.av;if(won&&av){av.down=true;av.root.visible=false}setTimeout(()=>{if(run!==G.run||!DUEL.on)return;if(av){av.down=false;av.root.visible=true}if(!won){const m=DUEL.me;place(m.x,m.z,m.yaw,DUEL.c.y)}duelKit()},2900)}
 function duelDied(){duelSend({t:'d'});duelRound(false)}
-function duelData(m){if(!m||typeof m!=='object')return;if(m.t==='start'){if(!DUEL.on&&!DUEL.host&&typeof m.map==='string'&&MAPS[m.map]&&m.map in DUEL_AT){DUEL.map=m.map;duelStart(m.map)}return}if(!DUEL.on)return;const av=DUEL.av,num=v=>typeof v==='number'&&isFinite(v);
+function duelData(m){if(!m||typeof m!=='object')return;if(m.t==='start'){if(!DUEL.on&&!DUEL.host&&typeof m.map==='string'&&ARENA[m.map]){DUEL.map=m.map;duelStart(m.map)}return}if(!DUEL.on)return;const av=DUEL.av,num=v=>typeof v==='number'&&isFinite(v);
   if(m.t==='p'){if(num(m.x)&&num(m.y)&&num(m.z)&&num(m.yaw)){DUEL.tgt={x:m.x,y:m.y,z:m.z,yaw:m.yaw,c:+m.c||0}}}
   else if(m.t==='h'){if(num(m.d)&&!G.dead&&!DUEL.over)hurtPlayer(clamp(m.d,0,500))}
   else if(m.t==='d')duelRound(true);
@@ -193,9 +227,100 @@ function duelTick(dt){if(!DUEL.on)return;DUEL.sendT-=dt;if(DUEL.sendT<=0){DUEL.s
 {const b=document.createElement('button');b.className='big';b.id='bDuel';b.textContent='1v1 online';b.onclick=duelPanel;$('bSettings').parentNode.appendChild(b)}
 
 /* =====================================================================================
+   11. Dropped weapons fall, bounce and lie where they land. No glow, no hovering.
+   ===================================================================================== */
+const DROP={list:[]};
+function dropMesh(id,cfg){const m=buildGun(id,cfg||defaultCfg(id)),h=new T.Group();m.rotation.z=Math.PI/2;h.add(m);h.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(h),c=bb.getCenter(V3());m.position.set(-c.x,-c.y,-c.z);h.userData.th=Math.max(.02,(bb.max.y-bb.min.y)/2);h.traverse(o=>{if(o.isMesh)o.castShadow=true});return h}
+dropGun=function(){if(!P.cur||P.car)return;const id=P.cur,w=P.inv[id];if(INSP.on)inspectEnd();camera.updateMatrixWorld();const o=camera.getWorldPosition(V3()),d=camera.getWorldDirection(V3()),h=dropMesh(id,w.cfg),hit=W.ray(o,d,.75);
+  h.position.copy(o).addScaledVector(d,hit?Math.max(.05,hit.t-.3):.45).add(V3(0,-.2,0));h.rotation.set(rnd(-.4,.4),P.yaw,rnd(-.4,.4));W.scene.add(h);
+  const p={type:'gun',id,mesh:h,cfg:w.cfg,ammo:w.ammo,drop:true,v:d.clone().multiplyScalar(4).add(V3(P.vx||0,1.7,P.vz||0)),av:V3(rnd(-6,6),rnd(-3,3),rnd(-7,7)),rest:false,st:0,w:W};W.pickups.push(p);DROP.list.push(p);
+  delete P.inv[id];P.order=P.order.filter(k=>k!==id);equip(P.order[0]||null);try{A.click(0,500,.15)}catch(e){}};
+function dropTick(dt){for(let i=DROP.list.length-1;i>=0;i--){const p=DROP.list[i],m=p.mesh,q=m.position;if(p.w!==W||!W.pickups.includes(p)){DROP.list.splice(i,1);continue}const th=m.userData.th+.01;
+    if(p.rest){if(p.st<.6){p.st+=dt;const k=Math.min(1,dt*16);m.rotation.x+=(Math.round(m.rotation.x/Math.PI)*Math.PI-m.rotation.x)*k;m.rotation.z+=(Math.round(m.rotation.z/Math.PI)*Math.PI-m.rotation.z)*k;q.y+=(p.gy+th-q.y)*k}continue}
+    p.v.y-=15*dt;let left=dt,guard=0;
+    while(left>1e-4&&guard++<3){const sp=p.v.length();if(sp<.03)break;const d=p.v.clone().multiplyScalar(1/sp),len=sp*left,hit=W.ray(q,d,len+th);
+      if(hit){q.addScaledVector(d,Math.max(0,hit.t-th));const nn=hit.n||V3(0,1,0),k=p.v.dot(nn);p.v.addScaledVector(nn,-1.3*k);p.v.multiplyScalar(.52);p.av.multiplyScalar(.55);left-=left*Math.min(1,hit.t/Math.max(len,1e-4));if(sp>1.4&&q.distanceTo(P.pos)<25)try{A.impact(true,clamp(sp/16,.06,.45),panOf(q))}catch(e){}
+        if(nn.y>.7&&p.v.length()<1){p.rest=true;break}}
+      else{q.addScaledVector(d,len);left=0}}
+    const gy=W.ground(q.x,q.z,q.y+.2,.08);if(q.y<gy+th){q.y=gy+th;if(p.v.y<0)p.v.y*=-.3;p.v.x*=.72;p.v.z*=.72;p.av.multiplyScalar(.6);if(p.v.length()<1)p.rest=true}
+    if(q.y<-30){removePickup(p);continue}
+    if(p.rest)p.gy=W.ground(q.x,q.z,q.y+.2,.08);else{m.rotation.x+=p.av.x*dt;m.rotation.y+=p.av.y*dt;m.rotation.z+=p.av.z*dt}}}
+
+/* =====================================================================================
+   12. Crouch toggle: with "Hold to crouch" off, one press goes down and the next stands up
+   ===================================================================================== */
+const CROUCH={on:false};
+addEventListener('keydown',e=>{if(e.repeat||S.holdCrouch||REBIND||G.mode==='menu'||G.paused||G.panel||G.dead||P.car)return;const c=canon(e.code);if(c==='ControlLeft'||c==='KeyZ')CROUCH.on=!CROUCH.on},true);
+addEventListener('keyup',e=>{if(S.holdCrouch||!CROUCH.on)return;const c=canon(e.code);if(c==='ControlLeft'||c==='KeyZ')G.keys.ControlLeft=true},false);
+function crouchTick(){if(S.holdCrouch){if(CROUCH.on){CROUCH.on=false;G.keys.ControlLeft=false}return}if(P.car||G.dead||G.mode==='menu'||(typeof CH!=='undefined'&&(CH.fly||CH.noclip))){if(CROUCH.on){CROUCH.on=false;G.keys.ControlLeft=false}return}
+  if(CROUCH.on&&(G.keys.Space||G.keys.ShiftLeft&&(G.keys.KeyW||G.keys.ArrowUp)))CROUCH.on=false;                /* jumping or sprinting stands you up */
+  G.keys.ControlLeft=CROUCH.on;G.keys.KeyZ=false}
+
+/* the Glock 18 comes with the long magazine */
+{const _gg=giveGun;giveGun=function(id,cfg){if(id==='g18'&&!cfg){cfg=defaultCfg('g18');if(GUNS.g18.slots.mag?GUNS.g18.slots.mag.includes('extended'):true)cfg.mag='extended'}return _gg.apply(this,[id,cfg].concat([].slice.call(arguments,2)))}}
+
+/* =====================================================================================
+   13. 1v1 arenas: six small purpose-built maps, one per setting. Every piece is placed four ways round,
+       so both ends are identical; each spawn sits behind a wall and cannot see the other.
+   ===================================================================================== */
+const ARENA={
+ warehouse:{floor:()=>M.concrete,wall:()=>M.corrugated,wh:7,roof:true,tall:()=>M.contR,tall2:()=>M.contB,low:()=>M.crate,acc:()=>M.contY,lamp:0xfff0d8,
+   light:{key:'ware',indoor:true,sun:[.25,.9,.2],top:'#dfe6ee',hor:'#7d756a',sunCol:0xcfe0ff,sunI:.35,hemiTop:0xaab4c4,hemiBot:0x3a3228,hemi:.6,fog:'#17181b',density:.012,exposure:1.1}},
+ office:{floor:()=>M.carpet,wall:()=>M.wallblue,wh:3.4,roof:true,tall:()=>M.plaster,tall2:()=>M.metal,low:()=>M.darkwood,acc:()=>M.white,lamp:0xf4f8ff,
+   light:{key:'office',indoor:true,sun:[.3,.9,.2],top:'#e6ecf2',hor:'#8a8f96',sunCol:0xe8f0ff,sunI:.35,hemiTop:0xc8d2e0,hemiBot:0x40444c,hemi:.7,fog:'#1b1e24',density:.01,exposure:1.1}},
+ house:{floor:()=>M.wood,wall:()=>M.plaster,wh:3.2,roof:true,tall:()=>M.plaster,tall2:()=>M.darkwood,low:()=>M.fabric,acc:()=>M.white,lamp:0xffe2b8,
+   light:{key:'house',indoor:true,sun:[.3,.9,.2],top:'#efe6d8',hor:'#8a7d6a',sunCol:0xffe8c8,sunI:.35,hemiTop:0xd8cbb8,hemiBot:0x403626,hemi:.65,fog:'#1c1814',density:.01,exposure:1.1}},
+ city:{floor:()=>M.asphalt,wall:()=>M.brick,wh:6,roof:false,tall:()=>M.concrete,tall2:()=>M.contB,low:()=>M.concrete,acc:()=>M.yellow,
+   light:{key:'city',sun:[.5,.7,.3],top:'#5b8fc7',hor:'#d9dde0',sunCol:0xfff2dc,sunI:2,hemiTop:0xcfe0f0,hemiBot:0x40403a,hemi:.7,fog:'#b9c4cc',density:.006}},
+ forest:{floor:()=>M.grass,wall:()=>M.rock,wh:5,roof:false,tall:()=>M.rock,tall2:()=>M.bark,low:()=>M.bark,acc:()=>M.rock,trees:true,
+   light:{key:'forest',sun:[.55,.62,.3],top:'#4f86bd',hor:'#cfd8cf',sunCol:0xfff0d0,sunI:2.1,hemiTop:0xbfd6ea,hemiBot:0x2c3a1c,hemi:.7,fog:'#9fb0a2',density:.0125}},
+ siberia:{floor:()=>gulMats().snow,wall:()=>M.brick,wh:5,roof:false,tall:()=>M.brick,tall2:()=>M.darkwood,low:()=>M.crate,acc:()=>gulMats().snow,snow:true,trees:true,
+   light:{key:'siberia',sun:[.4,.42,.5],top:'#7f95ad',hor:'#dfe6ec',sunCol:0xe6eeff,sunI:1.5,hemiTop:0xdbe6f2,hemiBot:0x8a94a0,hemi:.85,fog:'#d5dde4',density:.0075}}};
+function arenaBuild(w,th){const A_=ARENA[th],X=15,Z=11,B=(x,y,z,a,b,c,mat,o)=>w.box(x,y,z,a,b,c,mat,o),nc={col:false},q=f=>{for(const sx of [-1,1])for(const sz of [-1,1])f(sx,sz)};seed=91;
+  lighting(w,A_.light);w.bound=X+.4;if(A_.snow)w.skyLock={wx:'cloudy',t:.4};
+  const fl=A_.floor(),wl=A_.wall(),tall=A_.tall(),tall2=A_.tall2(),low=A_.low(),acc=A_.acc(),out=A_.roof?0:70;
+  w.floor(0,0,2*X+out,2*Z+out,fl,0,4);
+  for(const s of [-1,1]){B(s*(X+.25),A_.wh/2,0,.5,A_.wh,2*Z+1,wl,{s:3});B(0,A_.wh/2,s*(Z+.25),2*X+1,A_.wh,.5,wl,{s:3})}
+  if(A_.roof){B(0,A_.wh+.15,0,2*X+1,.3,2*Z+1,th==='warehouse'?M.black:M.plaster,{col:false,shadow:false});w.rooms.push({x0:-X,x1:X,z0:-Z,z1:Z});
+    for(const x of [-9,0,9])for(const z of [-5.5,5.5]){B(x,A_.wh-.04,z,1.6,.06,.4,M.lampCool,nc)}for(const x of [-8,8])lamp(w,x,A_.wh-.6,0,A_.lamp,1.5,24)}
+  /* each end: a wall across the spawn, two wing walls that leave three ways out */
+  for(const sx of [-1,1]){B(sx*10,1.5,0,.5,3,6.4,tall,{s:2});for(const sz of [-1,1])B(sx*12.4,1.5,sz*5.4,3.2,3,.4,tall,{s:2});
+    B(sx*4.7,1.5,0,1.7,3,3.4,tall2,{s:2});                                                                          /* inner block */
+    B(sx*7.6,.55,0,.9,1.1,2.2,low)}                                                                                  /* a low piece on the way to the middle */
+  B(0,1.7,0,3,3.4,3,tall,{s:2});for(const sz of [-1,1]){B(0,.55,sz*4,3.4,1.1,.8,low);B(0,.55,sz*7.8,2.6,1.1,1.1,low);B(0,1.4,sz*10.2,5,2.8,.5,tall2,{s:2})}   /* the middle: a block nobody can see over, low cover north and south */
+  q((sx,sz)=>{B(sx*6.2,.55,sz*7,1.8,1.1,1.8,low);B(sx*6.2,1.45,sz*7,1.2,.7,1.2,low);                               /* stacked cover on each lane */
+    B(sx*3.2,1.3,sz*6,.4,2.6,2.6,tall2,{s:2});                                                                      /* lane dividers */
+    B(sx*9.2,.55,sz*8.6,2.4,1.1,.9,low);B(sx*13.6,.6,sz*9.6,1.2,1.2,1.2,acc);B(sx*13.6,1.65,sz*9.6,.9,.9,.9,acc)}); /* corner cover */
+  if(th==='warehouse'){for(const sx of [-1,1])for(let z=-8;z<=8;z+=8)B(sx*14.6,3.2,z,.3,6.4,.3,M.steel,nc);w.floor(0,0,.14,2*Z,M.yellow,.02,1);q((sx,sz)=>B(sx*10,3.25,sz*1.6,.52,.5,2.4,M.yellow,nc))}
+  if(th==='office'){q((sx,sz)=>{B(sx*6.2,1.86,sz*7,.5,.34,.06,M.screen,nc);B(sx*9.2,1.14,sz*8.6,.4,.06,.3,M.paper,nc);B(sx*14.7,1.6,sz*4,.06,1.4,2.4,M.glass,nc)});for(const sz of [-1,1])B(0,1.9,sz*(Z-.02),4,1,.05,M.darkwood,nc)}
+  if(th==='house'){q((sx,sz)=>{B(sx*9.2,1.3,sz*8.6,2.4,.5,.3,M.fabric,nc);B(sx*14.7,1.7,sz*2.5,.05,.9,1.3,M.darkwood,nc)});w.floor(0,0,9,5.6,M.carpet,.02,2);for(const sx of [-1,1])B(sx*4.7,3.05,0,1.9,.1,3.6,M.darkwood,nc)}
+  if(th==='city'){for(const sx of [-1,1]){w.floor(sx*13,0,.14,2*Z,M.yellow,.02,1);B(sx*4.7,3.1,0,1.9,.2,3.6,M.contB,nc)}w.floor(0,0,2*X,.16,M.white,.02,1);q((sx,sz)=>{w.cyl(sx*14.2,2.6,sz*3,.06,.08,5.2,M.steel,{});B(sx*13.9,5.2,sz*3,.7,.1,.3,M.lampCool,nc)})}
+  if(A_.trees){const hgt=[11,14,9,13];let k=0;q((sx,sz)=>{pine(w,sx*17.5,sz*13.5,hgt[k%4]+2);pine(w,sx*8,sz*13.2,hgt[(k+1)%4]);pine(w,sx*17.6,sz*4,hgt[(k+2)%4]);k++})}
+  if(th==='forest')q((sx,sz)=>{const g=new T.SphereGeometry(1,9,6);g.scale(1.3,.7,1);w.geo(g,M.rock,sx*11.6,.2,sz*2.6,0,sx*sz*.6,0,true);const b=new T.SphereGeometry(.7,8,6);b.scale(1,.8,1);w.geo(b,M.bush||M.leaf,sx*3.2,.4,sz*9.4,0,0,0,false)});
+  if(th==='siberia'){const sn=gulMats().snow;for(const sx of [-1,1]){B(sx*10,3.06,0,.7,.12,6.6,sn,nc);B(sx*4.7,3.06,0,1.9,.12,3.6,sn,nc)}B(0,3.46,0,3.2,.12,3.2,sn,nc);q((sx,sz)=>{B(sx*6.2,1.84,sz*7,1.3,.08,1.3,sn,nc);w.cyl(sx*11.4,.55,sz*9.6,.34,.34,1.1,M.contR,{col:true})})}
+  w.spawnAt.set(-12.5,0,0);w.later.push(()=>{try{postBuild(w)}catch(e){}})}
+for(const th in ARENA)MAPS['arena-'+th]=w=>arenaBuild(w,th);
+
+/* =====================================================================================
+   14. Basketball: the green window shrinks the further you stand from the hoop
+   ===================================================================================== */
+function bbGreenTick(){if(typeof BB==='undefined'||!BB.held||!BB.ball||!BB.hoops.length)return;let d=1e9;for(const h of BB.hoops)d=Math.min(d,Math.hypot(h.x-P.pos.x,h.z-P.pos.z));
+  const k=clamp((d-2)/11,0,1),wd=.2-(.2-.035)*Math.pow(k,.8),top=Math.min(.985,.905+wd/2);BBG[0]=top-wd;BBG[1]=top;
+  const g=$('bbm').firstChild;g.style.top=((1-top)*100).toFixed(1)+'%';g.style.height=(wd*100).toFixed(1)+'%'}
+
+/* =====================================================================================
+   15. People far away cost nothing: no shadows past ~24 m, not drawn past the fog
+   ===================================================================================== */
+const HLOD={t:0};
+function humanLod(dt){HLOD.t-=dt;if(HLOD.t>0||!W||!W.humans)return;HLOD.t=.2;const cp=camera.position,far=120*Math.max(.6,S.dist),sh=S.shadows==='off'?0:24;
+  for(const h of W.humans){const r=h.root;if(!r)continue;const dx=r.position.x-cp.x,dz=r.position.z-cp.z,d2=dx*dx+dz*dz;
+    if(d2>far*far){if(r.visible&&!h.lodHid){r.visible=false;h.lodHid=true}}else if(h.lodHid){h.lodHid=false;r.visible=true}
+    const cast=d2<sh*sh;if(h.lodCast!==cast){h.lodCast=cast;if(!h.lodM){h.lodM=[];r.traverse(o=>{if(o.isMesh&&o.castShadow)h.lodM.push(o)})}for(const o of h.lodM)o.castShadow=cast}}}
+
+/* =====================================================================================
    Frame hooks
    ===================================================================================== */
-{const _up=update;update=function(dt){_up(dt);nadeTick(dt);inspectTick(dt);duelTick(dt);
+{const _up=update;update=function(dt){crouchTick();_up(dt);nadeTick(dt);dropTick(dt);inspectTick(dt);duelTick(dt);bbGreenTick();humanLod(dt);
    if(BURST.n>0){if(P.cur!==BURST.id||!P.inv[P.cur]||P.inv[P.cur].ammo<=0||VM.reload>0)BURST.n=0;else if(VM.cool<=0){BURST.go=true;try{fire()}finally{BURST.go=false}BURST.n--;if(BURST.n<=0)VM.cool=Math.max(VM.cool,.2)}}
    const hv=W.pickups.length&&W.pickups[W.pickups.length-1].table||W.pickups.some(p=>p.table)?tableHover():null;for(const p of W.pickups)if(p.table){const ty=p.by+(p===hv?.07:0);p.mesh.position.y+=(ty-p.mesh.position.y)*Math.min(1,dt*12)}
    MORE.t-=dt;if(MORE.t<=0){MORE.t=.5;modeHud();rescueSave();if(Object.keys(P.inv).length>=10)achieve('arsenal');if(typeof BB!=='undefined'&&BB.score>0)achieve('hoops');if(W.fish&&P.pos.y<-.2&&W.fish.some(f=>f.dart>0))achieve('fish')}}}

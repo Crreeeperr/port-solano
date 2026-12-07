@@ -17,21 +17,33 @@ const MASK=cm('#0c0c0e',.95);
    2. Getting around: straight if the way is clear, otherwise A* over a local grid
    ===================================================================================== */
 const N8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-function clearLine(x0,z0,x1,z1,y,max){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz),n=Math.ceil(Math.min(d,max)/.6);for(let i=1;i<=n;i++){const t=i*.6/d;if(t>1)break;if(W.blocked(x0+dx*t,z0+dz*t,y,1.6,.28))return false}return true}
-function findPath(sx,sz,tx,tz,y){const S_=.7,M_=46,key=(i,j)=>(i+64)*128+(j+64),blk=new Map(),free=(i,j)=>{const k=key(i,j);let v=blk.get(k);if(v===undefined){v=!W.blocked(sx+i*S_,sz+j*S_,y,1.6,.3);blk.set(k,v)}return v};
-  const gi=clamp(Math.round((tx-sx)/S_),-M_,M_),gj=clamp(Math.round((tz-sz)/S_),-M_,M_),open=[{i:0,j:0,g:0,f:0,p:null}],seen=new Map([[key(0,0),0]]);let best=open[0],bh=Math.hypot(gi,gj),n=0;
-  while(open.length&&n++<1300){let bi=0;for(let k=1;k<open.length;k++)if(open[k].f<open[bi].f)bi=k;const c=open[bi];open[bi]=open[open.length-1];open.pop();const hh=Math.hypot(gi-c.i,gj-c.j);if(hh<bh){bh=hh;best=c}if(hh<1)break;
-    for(const[di,dj]of N8){const i=c.i+di,j=c.j+dj;if(Math.abs(i)>M_||Math.abs(j)>M_||!free(i,j))continue;if(di&&dj&&(!free(c.i+di,c.j)||!free(c.i,c.j+dj)))continue;const g=c.g+(di&&dj?1.414:1),k=key(i,j),o=seen.get(k);if(o!==undefined&&o<=g)continue;seen.set(k,g);open.push({i,j,g,f:g+Math.hypot(gi-i,gj-j)*1.15,p:c})}}
+function clearLine(x0,z0,x1,z1,y,max){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz),n=Math.ceil(Math.min(d,max)/.45);for(let i=1;i<=n;i++){const t=i*.45/d;if(t>1)break;if(W.blocked(x0+dx*t,z0+dz*t,y,1.6,.28))return false}return true}
+/* A* on a grid fine enough (0.45 m) that a doorway always has a node in it; walls are whatever W.blocked says is solid at body height.
+   Returns the route to the goal, or to the reachable point nearest to it. */
+function findPath(sx,sz,tx,tz,y){const S_=.45,M_=72,key=(i,j)=>(i+128)*256+(j+128),blk=new Map(),free=(i,j)=>{const k=key(i,j);let v=blk.get(k);if(v===undefined){v=!W.blocked(sx+i*S_,sz+j*S_,y,1.6,.28);blk.set(k,v)}return v};
+  let gi=clamp(Math.round((tx-sx)/S_),-M_,M_),gj=clamp(Math.round((tz-sz)/S_),-M_,M_);
+  if(!free(gi,gj)){/* the goal is inside something: aim for the nearest clear cell next to it */let f=null;for(let r=1;r<=4&&!f;r++)for(let a=-r;a<=r&&!f;a++)for(let b=-r;b<=r&&!f;b++)if(Math.max(Math.abs(a),Math.abs(b))===r&&Math.abs(gi+a)<=M_&&Math.abs(gj+b)<=M_&&free(gi+a,gj+b))f=[gi+a,gj+b];if(f){gi=f[0];gj=f[1]}}
+  const heap=[],push=n=>{let i=heap.length;heap.push(n);while(i>0){const p=(i-1)>>1;if(heap[p].f<=n.f)break;heap[i]=heap[p];i=p}heap[i]=n},
+    pop=()=>{const top=heap[0],last=heap.pop(),L=heap.length;if(L){let i=0;for(;;){let c=i*2+1;if(c>=L)break;if(c+1<L&&heap[c+1].f<heap[c].f)c++;if(heap[c].f>=last.f)break;heap[i]=heap[c];i=c}heap[i]=last}return top};
+  const start={i:0,j:0,g:0,f:0,p:null},seen=new Map([[key(0,0),0]]);push(start);let best=start,bh=Math.hypot(gi,gj),n=0;
+  while(heap.length&&n++<3200){const c=pop();if(c.g>seen.get(key(c.i,c.j)))continue;const hh=Math.hypot(gi-c.i,gj-c.j);if(hh<bh){bh=hh;best=c}if(hh<.5)break;
+    for(const[di,dj]of N8){const i=c.i+di,j=c.j+dj;if(Math.abs(i)>M_||Math.abs(j)>M_||!free(i,j))continue;if(di&&dj&&(!free(c.i+di,c.j)||!free(c.i,c.j+dj)))continue;const g=c.g+(di&&dj?1.414:1),k=key(i,j),o=seen.get(k);if(o!==undefined&&o<=g)continue;seen.set(k,g);push({i,j,g,f:g+Math.hypot(gi-i,gj-j)*1.08,p:c})}}
   const out=[];for(let c=best;c;c=c.p)out.push({x:sx+c.i*S_,z:sz+c.j*S_});out.reverse();return out}
 /* one collision-checked step in roughly the wanted direction */
 function stepMove(h,yaw,sp,dt){const pos=h.root.position,b=h.baseY||0,sd=h.side||(h.side=pick([-1,1]));
   for(const off of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const a=yaw+off*sd,sx=Math.sin(a),cz=Math.cos(a),nx=pos.x+sx*sp*dt,nz=pos.z+cz*sp*dt;if(Math.abs(nx)>W.bound||Math.abs(nz)>W.bound)continue;
     if(!W.blocked(nx,nz,b,1.7,.3)&&!W.blocked(pos.x+sx*.6,pos.z+cz*.6,b,1.7,.3)){pos.x=nx;pos.z=nz;h.moveYaw=a;return true}}h.side=-sd;return false}
+/* walk towards a point: straight if nothing is in the way, otherwise along a planned route, re-planned when the goal moves or the walker stops making progress */
 function steer(h,tx,tz,sp,dt){const pos=h.root.position,b=h.baseY||0,d=Math.hypot(tx-pos.x,tz-pos.z);if(d<.3)return 0;let gx=tx,gz=tz;
-  if(!clearLine(pos.x,pos.z,tx,tz,b,Math.min(d,8))){h.navT=(h.navT||0)-dt;if(!h.path||h.navT<=0||Math.hypot(h.pgx-tx,h.pgz-tz)>2.5){h.path=findPath(pos.x,pos.z,tx,tz,b);h.pgx=tx;h.pgz=tz;h.navT=rnd(.9,1.5);h.pi=0}
-    const pa=h.path;if(pa&&pa.length>1){while(h.pi<pa.length-1&&Math.hypot(pa[h.pi].x-pos.x,pa[h.pi].z-pos.z)<.55)h.pi++;let i=h.pi;while(i<pa.length-1&&i<h.pi+4&&clearLine(pos.x,pos.z,pa[i+1].x,pa[i+1].z,b,99))i++;h.pi=i;gx=pa[i].x;gz=pa[i].z}}
+  if(!clearLine(pos.x,pos.z,tx,tz,b,Math.min(d,8))){h.navT=(h.navT||0)-dt;if(!h.path||h.navT<=0||Math.hypot(h.pgx-tx,h.pgz-tz)>2.5){h.path=findPath(pos.x,pos.z,tx,tz,b);h.pgx=tx;h.pgz=tz;h.navT=rnd(1.1,1.8);h.pi=0}
+    const pa=h.path;if(pa&&pa.length>1){while(h.pi<pa.length-1&&Math.hypot(pa[h.pi].x-pos.x,pa[h.pi].z-pos.z)<.5)h.pi++;let i=h.pi;while(i<pa.length-1&&i<h.pi+7&&clearLine(pos.x,pos.z,pa[i+1].x,pa[i+1].z,b,99))i++;h.pi=i;gx=pa[i].x;gz=pa[i].z}}
   else h.path=null;
+  /* progress check: a walker that has barely moved in a second plans again from where it stands */
+  h.pgT=(h.pgT||0)+dt;if(h.pgT>1){if(h.pgP&&Math.hypot(h.pgP.x-pos.x,h.pgP.z-pos.z)<sp*.25){h.navT=0;h.path=null;h.side=-(h.side||1)}h.pgT=0;h.pgP={x:pos.x,z:pos.z}}
   return stepMove(h,Math.atan2(gx-pos.x,gz-pos.z),sp,dt)?sp:0}
+/* somewhere to run to, away from a threat: the furthest reachable-looking open ground on the far side */
+function fleeSpot(h,src){const pos=h.root.position,y=h.baseY||0,a0=Math.atan2(pos.x-src.x,pos.z-src.z);for(const R of [20,13,8])for(const o of [0,.5,-.5,1,-1,1.6,-1.6]){const x=pos.x+Math.sin(a0+o)*R,z=pos.z+Math.cos(a0+o)*R;if(Math.abs(x)>W.bound-2||Math.abs(z)>W.bound-2)continue;if(!W.blocked(x,z,y,1.7,.4))return{x,z}}
+  const[x,z]=freeSpot(pos.x+Math.sin(a0)*10,pos.z+Math.cos(a0)*10,y,.4);return{x,z}}
 
 /* =====================================================================================
    3. Fighting
@@ -108,10 +120,10 @@ Human.prototype.update=function(dt){const r=this.root,p=this.parts,pos=r.positio
       /* properly wedged: hop to the nearest clear floor rather than run on the spot */this.jam=moving?0:(this.jam||0)+dt;if(this.jam>1.6){this.jam=0;const[x,z]=freeSpot(pos.x+dx/d*1.2,pos.z+dz/d*1.2,this.baseY||0,.34);pos.x=x;pos.z=z;this.path=null}}else face=Math.atan2(dx,dz)}
   else if(this.kind==='hostage'&&!this.safe&&!this.follow){pose='kneel'}
   else if((this.kind==='ped'||this.beat)&&(this.route||this.mode)){if(this.modeT>0){this.modeT-=dt;if(this.modeT<=0){this.mode=null;this.act=this.act0||null}}
-    if(this.mode==='flee'){const src=this.fleeFrom||P.pos,ax=pos.x-src.x,az=pos.z-src.z;if(stepMove(this,Math.atan2(ax,az)+(this.veer||0),5.4,dt)){moving=5.4;face=this.moveYaw;this.veer=lerp(this.veer||0,0,.05)}else this.veer=(this.veer||0)+pick([-1,1])*.8;run=true;pose=null;this.act=null}
+    if(this.mode==='flee'){const src=this.fleeFrom||P.pos;this.fleeT=(this.fleeT||0)-dt;let ft=this.fleeTo;if(!ft||this.fleeT<=0||Math.hypot(ft.x-pos.x,ft.z-pos.z)<1.5){this.fleeT=rnd(2.5,4);ft=this.fleeTo=fleeSpot(this,src)}if(steer(this,ft.x,ft.z,5.4,dt)){moving=5.4;face=this.moveYaw;this.jam=0}else{this.jam=(this.jam||0)+dt;if(this.jam>.5){this.fleeT=0;this.jam=0}}run=true;pose=null;this.act=null}
     else if(this.mode==='freeze'){pose='prone';this.act=null}
     else if(this.act){pose=this.act;if(this.actFace!==undefined)face=this.actFace}
-    else if(this.route&&!this.idle){const t=this.route[this.leg],dx=t.x-pos.x,dz=t.z-pos.z;if(Math.hypot(dx,dz)<.8)this.leg=(this.leg+1)%this.route.length;if(stepMove(this,Math.atan2(dx,dz),1.35,dt)){moving=1.35;face=this.moveYaw}}}
+    else if(this.route&&!this.idle){const t=this.route[this.leg],dx=t.x-pos.x,dz=t.z-pos.z;if(Math.hypot(dx,dz)<.8){this.leg=(this.leg+1)%this.route.length;this.jam=0}if(steer(this,t.x,t.z,1.35,dt)){moving=1.35;face=this.moveYaw;this.jam=0}else{/* a stop on the route that cannot be reached is skipped */this.jam=(this.jam||0)+dt;if(this.jam>3){this.jam=0;this.leg=(this.leg+1)%this.route.length}}}}
   else if(this.kind==='dummy'&&this.patrol){this.walkT=(this.walkT||0)+dt*.5;const off=Math.sin(this.walkT)*4;pos.x=this.home.x+Math.cos(this.homeYaw)*off;pos.z=this.home.z-Math.sin(this.homeYaw)*off;r.rotation.y=this.homeYaw+(Math.cos(this.walkT)>0?1.57:-1.57);moving=1.8;this.fake=true}
   else if(this.act){pose=this.act;if(this.actFace!==undefined)face=this.actFace}
   if(face!==null&&face!==undefined&&!this.fake){let dy=face-r.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));r.rotation.y+=dy*Math.min(1,dt*(aim?12:8))}
@@ -158,9 +170,9 @@ const LB={url:store.get('lbUrl',''),name:store.get('lbName',''),local:store.get(
   rows(map){const a=(this.url&&this.remote[map])?this.remote[map]:(this.local[map]||[]);return a.slice().sort((x,y)=>x.t-y.t).slice(0,10)}};
 const fmtT=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(3)};
 {const st=document.createElement('style');st.textContent='#rtime{position:absolute;right:18px;top:16px;font:700 30px/1 "Barlow Condensed","Oswald",system-ui,sans-serif;letter-spacing:.04em;text-shadow:0 2px 8px #000;z-index:5;display:none;text-align:right}#rtime small{display:block;font-size:13px;font-weight:600;opacity:.8;margin-top:4px;color:#fff}#lb{position:absolute;inset:0;background:rgba(8,10,14,.9);z-index:30;display:none;overflow:auto;padding:40px}#lb h2{margin:0 0 14px}#lb .cols{display:flex;gap:28px;flex-wrap:wrap}#lb table{border-collapse:collapse;min-width:250px}#lb td,#lb th{padding:5px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.09)}#lb .me td{color:#7bd88f}#lb input{background:#12161d;border:1px solid #2b3340;color:#fff;padding:8px 10px;font:inherit;border-radius:4px}';document.head.appendChild(st)}
-function lbShow(){let e=$('lb');if(!e){e=document.createElement('div');e.id='lb';($('menu')||document.body).parentNode.appendChild(e)}const draw=()=>{let h='<h2>Hostage rescue · fastest clean runs</h2><p style="opacity:.75;max-width:720px">A run counts when every hostage walks out alive. '+(LB.url?'Showing the shared board.':'Times are saved on this computer. To share a board between players, paste a leaderboard server address below.')+'</p><p><label>Name on the board <input id="lbn" maxlength="16" value="'+(LB.name||'').replace(/"/g,'')+'"></label> &nbsp; <label>Server <input id="lbu" size="34" placeholder="https://… (optional)" value="'+(LB.url||'').replace(/"/g,'')+'"></label> <button id="lbs">Save</button> <button id="lbx" class="on">Close</button></p><div class="cols">';
+function lbShow(){let e=$('lb');if(!e){e=document.createElement('div');e.id='lb';($('menu')||document.body).parentNode.appendChild(e)}const draw=()=>{let h='<h2>Hostage rescue · fastest clean runs</h2><p style="opacity:.75;max-width:720px">A run counts when every hostage walks out alive. '+(LB.url?'Showing the shared board.':'Times are saved on this computer.')+'</p><p><label>Name on the board <input id="lbn" maxlength="16" value="'+(LB.name||'').replace(/"/g,'')+'"></label> <button id="lbs">Save</button> <button id="lbx" class="on">Close</button></p><div class="cols">';
     for(const m in RESCUE){h+='<div><h3>'+RESCUE[m].name+'</h3><table><tr><th>#</th><th>Name</th><th>Time</th></tr>';const rows=LB.rows(m);if(!rows.length)h+='<tr><td colspan="3" style="opacity:.6">No runs yet</td></tr>';rows.forEach((r,i)=>{h+='<tr class="'+(r.me?'me':'')+'"><td>'+(i+1)+'</td><td>'+String(r.name||'?').replace(/[<>&]/g,'').slice(0,16)+'</td><td>'+fmtT(r.t)+'</td></tr>'});h+='</table></div>'}
-    e.innerHTML=h+'</div>';$('lbx').onclick=()=>{e.style.display='none'};$('lbs').onclick=()=>{LB.name=$('lbn').value.trim();LB.url=$('lbu').value.trim();store.set('lbName',LB.name);store.set('lbUrl',LB.url);Promise.all(Object.keys(RESCUE).map(m=>LB.pull(m))).then(draw)}};
+    e.innerHTML=h+'</div>';$('lbx').onclick=()=>{e.style.display='none'};$('lbs').onclick=()=>{const old=LB.name;LB.name=$('lbn').value.trim();store.set('lbName',LB.name);(old&&LB.name&&old!==LB.name&&LB.rename?LB.rename(old):Promise.resolve()).then(()=>Promise.all(Object.keys(RESCUE).map(m=>LB.pull(m)))).then(draw)}};
   e.style.display='block';draw();if(LB.url)Promise.all(Object.keys(RESCUE).map(m=>LB.pull(m))).then(draw)}
 {const _sr=startRescue;startRescue=function(name){_sr(name);const R_=G.rescue,sp=W.spawnAt;
    for(const h of R_.foes){h.hold=false;h.role=Math.random()<.45?'def':'rush';if(name==='office'){/* they know someone is coming up */h.alert=true;h.st='fight';h.stT=rnd(.5,3);h.react=rnd(.4,1);h.lastSeen={x:sp.x+rnd(-3,3),z:sp.z+rnd(-3,3)};h.role=Math.random()<.6?'def':'rush';h.blind=h.role==='def'?0:5}}

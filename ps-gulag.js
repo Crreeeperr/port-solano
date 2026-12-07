@@ -78,7 +78,7 @@ function gulBeep(ok){try{A.tone({f:ok?1760:300,dur:.09,gain:.07,wet:false});if(o
 /* ---------------------------------------------------------------------------------------------
    A1. Building the place
    --------------------------------------------------------------------------------------------- */
-MAPS.siberia=function(w,story){seed=77;const m=gulMats(),P_=gulPlan(),nc={col:false},H=4;
+MAPS.siberia=function(w,story){seed=77;const m=gulMats(),P_=gulPlan(),nc={col:false},H=4.4,FY=H+.24,H2=9.6;
   lighting(w,{key:'siberia',sun:[.4,.42,.5],top:'#7f95ad',hor:'#dfe6ec',sunCol:0xe6eeff,sunI:1.5,hemiTop:0xdbe6f2,hemiBot:0x8a94a0,hemi:.85,fog:'#d5dde4',density:.0075});
   w.bound=160;w.skyLock={wx:'cloudy',t:.4};
   w.floor(0,0,680,680,m.snow,0,6);w.floor(0,23,120,54,m.pack,.012,5);w.floor(0,70,7,44,m.pack,.013,5);w.floor(-96,-78,112,6,m.pack,.013,5);w.floor(0,-47,120,6,m.pack,.012,5);
@@ -88,16 +88,32 @@ MAPS.siberia=function(w,story){seed=77;const m=gulMats(),P_=gulPlan(),nc={col:fa
   for(const r of P_.R){const cx=(r.x0+r.x1)/2,cz=(r.z0+r.z1)/2,ext=r.z0===-44||r.solo,front=r.k==='cell hall'||r.cell>=8||r.k==='gate';w.floor(cx,cz,r.x1-r.x0,r.z1-r.z0,FL[r.floor],.03,2.4);w.rooms.push({x0:r.x0,x1:r.x1,z0:r.z0,z1:r.z1});
     wallRun(w,cx,r.z0,r.x1-r.x0,H,'x',front?m.bars:ext?M.brick:m.wall,gaps(true,r.z0,r.x0,r.x1));wallRun(w,r.x0,cz,r.z1-r.z0,H,'z',r.x0===-40||r.solo?M.brick:m.wall,gaps(false,r.x0,r.z0,r.z1));
     if(r.solo){wallRun(w,cx,r.z1,r.x1-r.x0,H,'x',M.brick,gaps(true,r.z1,r.x0,r.x1));wallRun(w,r.x1,cz,r.z1-r.z0,H,'z',M.brick,gaps(false,r.x1,r.z0,r.z1));B(cx,H+.1,cz,r.x1-r.x0+.6,.2,r.z1-r.z0+.6,M.corrugated,nc);B(cx,H+.26,cz,r.x1-r.x0+.4,.12,r.z1-r.z0+.4,m.snow,nc)}}
-  wallRun(w,0,-4,80,H,'x',M.brick,gaps(true,-4,-40,40));wallRun(w,40,-24,40,H,'z',M.brick,[]);B(0,H+.12,-24,81,.24,41,M.concrete,{s:3});B(0,H+.3,-24,80.6,.14,40.6,m.snow,nc);
-  for(const x of [-30,-10,10,30]){B(x,H+.9,-24,2.4,1.4,2.4,M.metal,nc);B(x,H+1.66,-24,2.2,.12,2.2,m.snow,nc)}w.cyl(34,H+2.4,-10,.45,.5,4.6,M.brick);
+  wallRun(w,0,-4,80,H,'x',M.brick,gaps(true,-4,-40,40));wallRun(w,40,-24,40,H,'z',M.brick,[]);B(-32,H+.12,-34,16.5,.24,20.5,M.concrete,{s:3});B(32,H+.12,-34,16.5,.24,20.5,M.concrete,{s:3});B(0,H+.12,-14,81,.24,20.5,M.concrete,{s:3});B(-32,H+.3,-34,16.2,.14,20.2,m.snow,nc);B(32,H+.3,-34,16.2,.14,20.2,m.snow,nc);B(0,H+.3,-14,80.6,.14,20.2,m.snow,nc);
+  const bunk=(x,z,y0=0)=>{for(const y of [.42,1.5]){B(x,y0+y,z,.9,.08,2,m.iron,y<1&&!y0?{}:nc);B(x,y0+y+.09,z,.84,.1,1.94,m.matt,nc);B(x,y0+y+.16,z+.25,.86,.05,1.3,m.blank,nc);B(x,y0+y+.18,z-.72,.6,.1,.36,m.pillow,nc)}for(const a of [-.43,.43])for(const b of [-.97,.97])B(x+a,y0+.95,z+b,.05,1.9,.05,m.iron,nc);for(const y of [.75,1.05])B(x+.43,y0+y,z+.97,.05,.04,.3,m.iron,nc)};
+  /* the cell block rises two storeys: window band under the roof, an upper tier of cells, steel galleries with a bridge, a stair at each end */
+  {const U=H2-H,gm=M.metal;
+   for(const z of [-44,-24]){B(0,H+.9,z,48.5,1.8,.3,M.brick,{s:3});B(0,H2-.75,z,48.5,1.5,.3,M.brick,{s:3});for(let k=0;k<=12;k++)B(-24+k*4,(H+1.8+H2-1.5)/2,z,.8,U-3.3,.3,M.brick,nc);B(0,(H+1.8+H2-1.5)/2,z,48,U-3.3,.05,M.glass,nc);w.collide(0,(H+1.8+H2-1.5)/2,z,48.5,U-3.3,.3)}
+   for(const x of [-24,24])B(x,H+U/2,-34,.3,U,20.3,M.brick,{s:3});
+   B(0,H2+.12,-34,48.8,.24,20.8,M.concrete,{s:3});B(0,H2+.3,-34,48.4,.14,20.4,m.snow,nc);for(const x of [-15,0,15])B(x,H2-.02,-34,6,.06,2.6,M.lampCool,nc);
+   B(0,H+.12,-41.75,48,.24,4.5,M.concrete,{s:3});B(0,H+.12,-26.25,48,.24,4.5,M.concrete,{s:3});
+   B(0,FY-.06,-38.6,48,.12,1.8,gm,{s:2});B(0,FY-.06,-29.4,48,.12,1.8,gm,{s:2});for(const x of [-23.2,23.2])B(x,FY-.06,-34,1.6,.12,7.4,gm,{s:2});B(0,FY-.06,-34,2,.12,7.4,gm,{s:2});
+   for(let x=-21;x<=21;x+=6)for(const[z,s]of [[-37.9,1],[-30.1,-1]]){w.geo(new T.BoxGeometry(.08,.08,1.5),M.steel,x,FY-.6,z-s*.55,s*.75,0,0,false)}
+   for(const[zc,zf,n]of [[-41.75,-39.5,1],[-26.25,-28.5,0]]){B(0,FY+1.5,zf,48,3,.1,m.bars);B(0,FY+3.1,zc,48,.2,4.5,M.concrete,nc);B(0,(FY+3.2+H2)/2,zf,48,H2-FY-3.2,.2,m.wall,nc);
+     for(let k=1;k<8;k++)B(-24+k*6,FY+1.5,zc,.2,3,4.5,m.wall);for(let k=0;k<8;k++){const x0=-24+k*6;bunk(x0+.68,n?-42.3:-26.3,FY);B(x0+3,FY+2.75,zf+(n?.08:-.08),.9,.3,.03,M.yellow,nc);B(x0+5.5,FY+.22,n?-43.4:-24.7,.4,.44,.4,M.steel,nc);B(x0+3,FY+2.95,zc,.8,.06,.3,M.lampCool,nc)}}
+   const railing=(x0,z0,x1,z1)=>{const len=Math.hypot(x1-x0,z1-z0),ax=Math.abs(x1-x0)>.1,cx=(x0+x1)/2,cz=(z0+z1)/2;for(const y of [.55,1.05])B(cx,FY+y,cz,ax?len:.05,.05,ax?.05:len,M.steel,nc);for(let d=0;d<=len+.01;d+=1.5)B(x0+(x1-x0)*d/len,FY+.52,z0+(z1-z0)*d/len,.05,1.05,.05,M.steel,nc);w.collide(cx,FY+.55,cz,ax?len:.12,1.1,ax?.12:len,true)};
+   railing(-22.4,-37.7,-1,-37.7);railing(1,-37.7,22.4,-37.7);railing(-22.4,-30.3,-1,-30.3);railing(1,-30.3,22.4,-30.3);railing(-22.4,-37.7,-22.4,-31.5);railing(22.4,-36.5,22.4,-30.3);railing(-1,-37.7,-1,-30.3);railing(1,-37.7,1,-30.3);
+   const stair=(dir,zc)=>{const n=Math.round(FY/.2),r=FY/n,run=.28,L=n*run,x0=dir*(22.4-L),ang=Math.atan2(FY,L),sl=Math.hypot(L,FY);for(let k=0;k<n;k++)B(x0+dir*(k+.5)*run,(k+1)*r-.04,zc,run+.02,.08,1.2,gm);
+     for(const s of [-1,1]){w.geo(new T.BoxGeometry(sl,.2,.05),M.steel,x0+dir*L/2,FY/2-.16,zc+s*.62,0,0,dir*ang,false);w.geo(new T.BoxGeometry(sl,.05,.05),M.steel,x0+dir*L/2,FY/2+.95,zc+s*.62,0,0,dir*ang,false);for(let k=2;k<n;k+=5)B(x0+dir*(k+.5)*run,(k+1)*r+.48,zc+s*.62,.04,.96,.04,M.steel,nc)}};
+   stair(-1,-30.9);stair(1,-37.1);
+   for(const x of [-16,-5.5,5.5,16]){B(x,H2-1.5,-34,2.4,.1,.36,M.lampCool,nc);for(const a of [-1,1])B(x+a*.9,H2-.75,-34,.02,1.5,.02,M.steel,nc)}for(const x of [-18,-6,6,18])for(const z of [-38.6,-29.4])B(x,FY-.14,z,1.4,.04,.3,M.lampCool,nc)}
+  for(const x of [-30,-10,10,30]){B(x,H+.9,-14,2.4,1.4,2.4,M.metal,nc);B(x,H+1.66,-14,2.2,.12,2.2,m.snow,nc)}w.cyl(34,H+2.4,-10,.45,.5,4.6,M.brick);
   const fix=(x,z,l=1.4,ax)=>B(x,H-.05,z,ax?.3:l,.06,ax?l:.3,M.lampCool,nc);
   /* cells: bunk bed with mattress, blanket and pillow, steel toilet and basin, shelf, a few belongings */
-  const bunk=(x,z)=>{for(const y of [.42,1.5]){B(x,y,z,.9,.08,2,m.iron,y<1?{}:nc);B(x,y+.09,z,.84,.1,1.94,m.matt,nc);B(x,y+.16,z+.25,.86,.05,1.3,m.blank,nc);B(x,y+.18,z-.72,.6,.1,.36,m.pillow,nc)}for(const a of [-.43,.43])for(const b of [-.97,.97])B(x+a,.95,z+b,.05,1.9,.05,m.iron,nc);for(const y of [.75,1.05])B(x+.43,y,z+.97,.05,.04,.3,m.iron,nc)};
   for(const ci of P_.ix.cells){const r=P_.R[ci],n=r.cell<8,zb=n?-42.3:-26.3;bunk(r.x0+.68,zb);const tx=r.x1-.5,tz=n?-43.4:-24.7;w.cyl(tx,.22,tz,.2,.16,.44,M.steel,{col:true});B(tx,.62,tz+(n?-.3:.3),.36,.5,.1,M.steel,nc);B(tx,.85,tz+(n?1:-1),.4,.14,.34,M.steel,nc);B(tx+.1,.5,tz+(n?1:-1),.06,.6,.06,M.steel,nc);
     B(r.x1-.3,1.5,n?-41.4:-26.6,.2,.04,.8,M.wood,nc);for(let k=0;k<3;k++)B(r.x1-.3,1.62,(n?-41.6:-26.8)+k*.14,.16,.2,.05,pick([m.red,m.coat,m.blank]),nc);B(r.x1-.26,2.2,n?-42.5:-25.6,.02,.4,.3,M.paper,nc);fix((r.x0+r.x1)/2,n?-42:-26.3,.8)}
   /* cell hall: bolted steel tables and stools, the officer's desk, painted lines, ceiling lights */
   for(const x of [-18,-9,9,18]){B(x,.74,-34,1.8,.06,.9,M.steel,nc);w.cyl(x,.36,-34,.07,.1,.72,M.steel,{col:true});for(const[a,b]of [[-.6,-.75],[.6,-.75],[-.6,.75],[.6,.75]]){w.cyl(x+a,.22,-34+b,.04,.06,.44,M.steel);w.cyl(x+a,.46,-34+b,.18,.18,.05,M.steel)}}
-  B(0,.5,-36.6,2.2,1,.8,M.darkwood);B(0,1.06,-36.6,2.3,.06,.9,M.wood,nc);B(.5,1.22,-36.7,.4,.28,.06,M.screen,nc);chair(w,0,-37.5,0);w.floor(0,-38.3,48,.12,M.yellow,.035,1);w.floor(0,-29.7,48,.12,M.yellow,.035,1);for(const x of [-16,-5.5,5.5,16])fix(x,-34,2.2);
+  B(0,.5,-36.6,2.2,1,.8,M.darkwood);B(0,1.06,-36.6,2.3,.06,.9,M.wood,nc);B(.5,1.22,-36.7,.4,.28,.06,M.screen,nc);chair(w,0,-37.5,0);w.floor(0,-38.3,48,.12,M.yellow,.035,1);w.floor(0,-29.7,48,.12,M.yellow,.035,1);
   /* corridor */
   for(const x of [-30,-20,-10,10,20,30])fix(x,-21.5,1.6);for(const x of [-22,8,24]){B(x,.42,-19.5,2.2,.08,.4,M.wood,nc);for(const a of [-.9,.9])B(x+a,.2,-19.5,.06,.4,.36,m.iron,nc)}B(-6,1.7,-19.2,1.8,1,.05,M.darkwood,nc);for(let k=0;k<5;k++)B(-6.7+k*.35,1.7+srnd(-.2,.2),-19.24,.24,.32,.02,M.paper,nc);w.cyl(22,.22,-23.2,.2,.17,.44,M.yellow,{col:true});w.cyl(22.1,.9,-23.2,.02,.02,1.4,M.wood,{rz:.2});
   w.floor(0,-21.5,80,.1,m.red,.036,1);
@@ -174,7 +190,7 @@ function gulFree(h){if(h.spot){if(h.spot.by===h)h.spot.by=null;h.spot=null}}
 function gulArc(a,b){const n=9,pts=[];for(let i=0;i<=n;i++){const p=a.clone().lerp(b,i/n);if(i&&i<n)p.add(V3(rnd(-.09,.09),rnd(-.09,.09),rnd(-.09,.09)));pts.push(p)}const l=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0xbfe6ff,toneMapped:false}));W.scene.add(l);W.gul.arcs.push({l,t:.3})}
 function gulCell(i){const r=gulPlan().R[gulPlan().ix.cells[i]],n=i<8,zb=n?-42.3:-26.3,cx=(r.x0+r.x1)/2;return{r,bx:r.x0+.68,bz:zb,sx:r.x0+1.7,door:{x:cx,z:n?-39.5:-28.5},out:{x:cx,z:n?-38.5:-29.5},n}}
 
-function gulPopulate(story){const P_=gulPlan(),g=W.gul={all:[],zeks:[],guards:[],clock:story?6.7:16.5,hold:null,phase:null,arcs:[],sl:[],lamps:[],ds:{},script:false,fire:null,t:0,night:false,talkT:rnd(25,45)};
+function gulPopulate(story){const P_=gulPlan(),g=W.gul={all:[],zeks:[],guards:[],clock:story?6.7:16.5,hold:null,phase:null,arcs:[],sl:[],lamps:[],bodies:[],lockdown:null,ds:{},script:false,fire:null,t:0,night:false,talkT:rnd(25,45)};
   const S=g.spots={count:[],seat:[],dice:[],talk:[],bench:[],quart:[],read:[],hoops:[],weights:[{x:-42,z:10.9,f:Math.PI,a:'press'},{x:-38,z:10.9,f:Math.PI,a:'press'}],pullup:[{x:-32,z:10,f:Math.PI,a:'pullup'}],pushup:[{x:-35,z:17,f:1.57,a:'pushup'},{x:-37,z:14,f:0,a:'pushup'}],bag:[{x:-41,z:15.6,f:0,a:'bag'}],
     snow:[[-18,8],[10,6],[-14,30],[14,34],[0,12],[-24,40],[24,42]],mop:[[-30,-21.5],[-12,-21.5],[10,-21.5],[28,-21.5],[0,-34]],walk:[[-20,2],[20,2],[20,36],[-20,36]]};
   for(let r=0;r<3;r++)for(let i=0;i<10;i++)S.count.push({x:-9+i*2,z:16+r*2});
@@ -207,14 +223,15 @@ function gulPopulate(story){const P_=gulPlan(),g=W.gul={all:[],zeks:[],guards:[]
   g.boss=mk({gun:'deagle',shirt:'#2f3530',pants:'#23282a',vest:undefined,cap:'#2a2f2c',scale:1.06,hp:160},25,-28.6,Math.PI/2,{name:'Col. Volkov',post:'commandant',shift:'both',boss:true,arch:'sadist'});g.boss.gd.th='Whoever paid to lose the American paid well.';
   addHuman({kind:'npc',shirt:'#d9d4c8',pants:'#474c50',name:'Cook'},29.6,-11.5,-Math.PI/2);
   for(const h of g.zeks)if(h.zk.arch==='hothead'){const c=g.guards.filter(o=>!o.gd.tower&&!o.gd.lt&&!o.gd.boss);h.zk.grudge[(c.find(o=>o.gd.shift==='day'&&(o.gd.arch==='sadist'||o.gd.arch==='bythebook'))||pick(c)).gd.id]=rnd(.2,.45)}
-  /* armory stock: real weapons on the rack shelf */
-  {const st=['ak','ak','m1014','mp5','m249','deagle','taser','hk91'].filter(id=>GUNS[id]);st.forEach((id,i)=>{try{addPickup('gun',26.2+i*1.65,-42.6,id,.1)}catch(e){}})}
+  /* armory stock: real weapons hung on the wall board */
+  {const st=['ak','ak','m1014','mp5','m249','deagle','taser','hk91'].filter(id=>GUNS[id]);st.forEach((id,i)=>{try{const m=buildGun(id,defaultCfg(id)),h=new T.Group();m.rotation.y=Math.PI/2;h.add(m);h.updateMatrixWorld(true);const bb=new T.Box3().setFromObject(h),c=bb.getCenter(V3()),x=26.2+i*1.65,y=1.4;m.position.set(-c.x,-c.y,-c.z);h.position.set(x,y,-43.66+(bb.max.z-bb.min.z)/2);W.scene.add(h);
+      for(const s of [-1,1]){const pg=new T.Mesh(new T.CylinderGeometry(.012,.012,.12,8),M.steel);pg.rotation.x=Math.PI/2;pg.position.set(x+s*Math.min(.2,(bb.max.x-bb.min.x)*.3),y-(bb.max.y-bb.min.y)/2-.012,-43.63);W.scene.add(pg)}W.pickups.push({type:'gun',id,mesh:h,wall:true})}catch(e){console.warn('rack',id,e)}})}
   /* the stretch of wire that can be cut, searchlights, lamps, snow, dice */
   {const geo=new T.BoxGeometry(4,3.4,.04),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*5.7,uv.getY(i)*4.8);const mesh=new T.Mesh(geo,GUL.m.wire);mesh.position.set(-32,1.7,-50);W.scene.add(mesh);const box=W.collide(-32,1.7,-50,4,3.4,.3,true);box.fence=true;g.cut={mesh,box,done:false}}
-  for(const[sx,sz]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const l=new T.SpotLight(0xdfeaff,0,120,.1,.5,1.2);l.position.set(sx*57,9.6,sz*47);const cone=new T.Mesh(new T.ConeGeometry(1,1,20,1,true),new T.MeshBasicMaterial({color:0x8fa4c8,transparent:true,opacity:.022,toneMapped:false,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}));cone.geometry.translate(0,-.5,0);cone.geometry.rotateX(-Math.PI/2);cone.position.copy(l.position);W.scene.add(l,l.target,cone);g.sl.push({l,cone,sx,sz,ph:rnd(0,6),at:V3()})}
-  const lit=(x,y,z,i,d,c,day)=>{const l=new T.PointLight(c,day?i:0,d,1.5);l.position.set(x,y,z);l.userData={i,day};W.scene.add(l);g.lamps.push(l)};
+  for(const[sx,sz]of [[-1,-1],[1,-1],[-1,1],[1,1]]){const l={intensity:0,position:V3(sx*57,9.6,sz*47),target:{position:V3()}},disc=new T.Mesh(new T.CircleGeometry(1,28),new T.MeshBasicMaterial({color:0xcfdcf4,transparent:true,opacity:.2,toneMapped:false,depthWrite:false,blending:T.AdditiveBlending,fog:false}));disc.rotation.x=-Math.PI/2;disc.visible=false;const cone=new T.Mesh(new T.ConeGeometry(1,1,20,1,true),new T.MeshBasicMaterial({color:0x8fa4c8,transparent:true,opacity:.022,toneMapped:false,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,fog:false}));cone.geometry.translate(0,-.5,0);cone.geometry.rotateX(-Math.PI/2);cone.position.copy(l.position);W.scene.add(cone,disc);g.sl.push({l,cone,disc,sx,sz,ph:rnd(0,6),at:V3()})}
+  g.lampSpots=[];const lit=(x,y,z,i,d,c,day)=>g.lampSpots.push({x,y,z,i,d,c,day});
   for(const[x,z]of [[-30,3],[30,3],[-44,26],[44,26],[0,24],[0,46]])lit(x,6.8,z,3.6,36,0xdfe8ff,false);
-  for(const[x,z,d]of [[-12,-34,22],[12,-34,22],[0,-21.5,26],[-30,-21.5,22],[30,-21.5,22],[16,-11,22],[-31,-11,20],[-12,-11,18],[35,-11.5,14],[34,-31,15],[32,-40,14],[-32,-36,20]])lit(x,3.5,z,1.1,d,0xfff1d6,true);
+  for(const[x,z,d,y]of [[-12,-34,30,6.6],[12,-34,30,6.6],[0,-21.5,26],[-30,-21.5,22],[30,-21.5,22],[16,-11,22],[-31,-11,20],[-12,-11,18],[35,-11.5,14],[34,-31,15],[32,-40,14],[-32,-36,20]])lit(x,y||3.5,z,y?1.5:1.1,d,0xfff1d6,true);g.lamps=[0,1,2,3,4].map(()=>{const l=new T.PointLight(0xffffff,0,20,1.5);W.scene.add(l);return l});g.lampT=0;
   g.amb=new T.AmbientLight(0x6a7fa8,0);W.scene.add(g.amb);
   {const N=2600,pos=new Float32Array(N*3);for(let i=0;i<N*3;i++)pos[i]=Math.random()*44;const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
     g.snowM=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},cam:{value:V3()},a:{value:.8}},vertexShader:'uniform float t;uniform vec3 cam;void main(){vec3 q=position;q.y-=t*1.7;q.x+=sin(t*.7+position.z)*.6+t*.8;q.z+=cos(t*.5+position.x)*.4;q=mod(q-cam,vec3(44.))-vec3(22.)+cam;vec4 mv=viewMatrix*vec4(q,1.);gl_PointSize=clamp(46./-mv.z,1.,7.);gl_Position=projectionMatrix*mv;}',fragmentShader:'uniform float a;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(1.,1.,1.,a*(1.-d*1.6));}'});
@@ -224,6 +241,7 @@ function gulPopulate(story){const P_=gulPlan(),g=W.gul={all:[],zeks:[],guards:[]
 
 /* ----- what an inmate decides ----- */
 function zekThink(h,g){const Z=h.zk,p=h.root.position,ph=g.phase,out=!gulRoom(p.x,p.z),S=g.spots,C=Z.C;if(h.busy)return;
+  if(g.lockdown&&!g.script){Z.ph='lock';gulGo(h,'lockdown',C.sx,C.bz+(Z.up?.4:-.4),{run:true,sp:3.4,act:'sit',face:1.57,th:Z.arch==='joker'?'Lockdown. Somebody finally did it.':Z.arch==='hothead'?'One of them is dead. Good.':'Lockdown. Somebody is dead. Not me, not my business.'});return}
   Z.cold=clamp(Z.cold+(out?.035:-.2),0,1);Z.hunger=clamp(Z.hunger+.006,0,1);
   {let near=null,nd=30;for(const o of g.guards)if(o.alive&&!o.gd.tower){const d=gulDist(h,o);if(d<nd){nd=d;near=o}}if(near)Z.grudge[near.gd.id]=(Z.grudge[near.gd.id]||0)+.003*(Z.cold+Z.hunger)*(.3+Z.temper)*(near.gd.arch==='sadist'?2:near.gd.arch==='kind'?.2:1)}
   if(ph!==Z.ph){Z.ph=ph;h.task=null;Z.slack=0;Z.re=0;gulFree(h)}
@@ -286,7 +304,9 @@ function gulFightTick(h,dt,g){const F=h.fight,o=F.o,p=h.root.position,q=o.root.p
 
 /* ----- what a guard decides ----- */
 function grdThink(h,g){const D=h.gd,p=h.root.position,nt=g.night,ar=D.arch;D.on=D.shift==='both'||(nt?D.shift==='night':D.shift==='day');
-  if(h.prov>0||h.alert){D.th=ar==='rookie'?'This is real. This is really happening.':'Contact! Weapons free!';h.goal=null;h.dest=null;h.way=null;h.task=null;return}if(D.fight||D.escort)return;if(D.tower){D.th=nt?'Sweep left. Sweep right. Nothing moves at night but us.':'Thirty heads in the yard. Keep counting.';return}
+  if(h.prov>0){D.th=ar==='rookie'?'This is real. This is really happening.':'Contact! Weapons free!';h.goal=null;h.dest=null;h.way=null;h.task=null;return}
+  if(D.clean){const b=D.clean,q=b.root.position;if(b.gone){D.clean=null;h.task=null}else{gulGo(h,'clean'+b.gd.id,q.x+.7,q.z+.3,{sp:3,run:true,th:'Get '+b.gd.name.split(' ').pop()+' out of sight before the zeks see him.'});D.cleanT+=1.8;
+      if(h.dest&&h.dest.done||D.cleanT>70){h.wk='stir';D.cleanN++;if(D.cleanN>=3||D.cleanT>70){b.gone=true;try{removeHuman(b)}catch(e){}D.clean=null;h.wk=null;h.task=null;D.th='Carried to the infirmary. Somebody will pay for this.';if(gulDist2(q.x,q.z)<45)toast(D.name+' carries the body of '+b.gd.name+' away')}}return}}if(D.fight||D.escort)return;if(D.tower){D.th=nt?'Sweep left. Sweep right. Nothing moves at night but us.':'Thirty heads in the yard. Keep counting.';return}
   const out=!gulRoom(p.x,p.z);D.warm=clamp(D.warm+(out?-.012:.12),0,1);
   if(D.lt){const c=g.phase==='count';D.asleep=!c&&(nt||g.clock>=13&&g.clock<17);if(c&&g.clock<12)gulGo(h,'count',-2.5,11,{face:0,sp:2,th:`Twenty-eight, twenty-nine... ${g.zeks.filter(z=>z.alive).length}. Close enough to write down.`});else if(c)gulGo(h,'count2',0,-34,{face:0,sp:2,th:'Two to a door. If the doors are full, the count is right.'});else gulGo(h,'desk',39.1,-31,{act:'sit',face:-Math.PI/2,th:'Forms in triplicate for a camp nobody admits exists.'});if(D.asleep)D.th='Zzz...';return}
   if(D.boss){const mc=g.phase==='count'&&g.clock<12,insp=g.clock>=9&&g.clock<9.8||g.clock>=15&&g.clock<15.8;if(mc)gulGo(h,'count',2.5,11,{face:0,th:'Look at them. Not one would last a week outside the wire.'});else if(insp){if(!h.dest||h.dest.done){D.leg=(D.leg+1)%5;const s=[[0,-34],[16,-11],[0,-21.5],[0,24],[-28,-11]][D.leg];h.task=null;gulGo(h,'insp'+D.leg,s[0],s[1],{sp:1.3,th:'An inspection keeps the guards honest and the prisoners quiet.'})}}else gulGo(h,'office',25,-28.6,{act:'sit',face:Math.PI/2,th:nt?'Moscow wants numbers. I give them numbers.':'Whoever paid to lose the American paid well.'});return}
@@ -328,7 +348,7 @@ const GUL_TALK={
 const GUL_GTALK=['Six one seven. Spot check. Turn out your pockets.',[['Yes, citizen chief.','Hm. Clean. Move along.',0],['(say nothing, comply slowly)','Faster next time.',0],['Check them yourself.','Wrong answer.',-1]]];
 async function gulTalk(h){const g=W.gul,Z=h.zk,D=h.gd,T_=Z?GUL_TALK[Z.arch]:GUL_GTALK,run=G.run,w0=W;if(h.onBed){h.root.position.set(h.onBed[0],0,h.onBed[1]);h.baseY=0;h.onBed=null}h.busy=true;gulFree(h);h.act=null;h.wk=null;h.dest=null;h.way=null;h.task='x';g.talking=true;let t=0,rp=0;
   const done=()=>{h.busy=false;h.task=null;h.goal=null;g.talking=false;g.talkT=rnd(50,90)};
-  await until(dt=>{t+=dt;if(W!==w0)return true;const p=h.root.position;if(t>rp){rp=t+1;h.way=gulPath(h,P.pos.x,P.pos.z)}const wp=h.way[0];if(h.way.length>1&&Math.hypot(wp.x-p.x,wp.z-p.z)<.8)h.way.shift();h.goal={x:h.way[0].x,z:h.way[0].z,sp:2,r:h.way.length>1?.3:2,face:Math.atan2(P.pos.x-p.x,P.pos.z-p.z)};return gulDist(h,P.pos)<2.4||t>16||!h.alive});
+  await until(dt=>{t+=dt;if(W!==w0)return true;const p=h.root.position;if(t>rp||!h.way||!h.way.length){rp=t+1;h.way=gulPath(h,P.pos.x,P.pos.z);if(!h.way||!h.way.length)h.way=[{x:P.pos.x,z:P.pos.z}]}const wp=h.way[0];if(h.way.length>1&&Math.hypot(wp.x-p.x,wp.z-p.z)<.8)h.way.shift();h.goal={x:h.way[0].x,z:h.way[0].z,sp:2,r:h.way.length>1?.3:2,face:Math.atan2(P.pos.x-p.x,P.pos.z-p.z)};return gulDist(h,P.pos)<2.4||t>16||!h.alive});
   if(run!==G.run||W!==w0)return;h.way=null;if(t>16||!h.alive||G.cine||G.dead){done();return}{const p=h.root.position;h.goal={x:p.x,z:p.z,r:9,face:Math.atan2(P.pos.x-p.x,P.pos.z-p.z)}}
   bark(h,T_[0]);const i=await choose(`${(Z||D).name}: “${T_[0]}”`,T_[1].map(o=>o[0]));if(run!==G.run||W!==w0)return;const r=T_[1][i]||T_[1][0];bark(h,r[1]);toast(`<b>${(Z||D).name}:</b> ${r[1]}`);toastT=5;if(typeof achieve==='function')achieve('talk');
   if(Z){Z.rel+=r[2];Z.th=r[2]>0?'The American is all right.':r[2]<0?'The American. I will remember that.':'Hm. The American.';if(r[2]<=-2&&(Z.arch==='hothead'||Z.arch==='loner'||Z.arch==='bully')&&G.mode!=='story'){done();h.brawl=18;return}if(Z.rel<=-3)g.tip={x:P.pos.x,z:P.pos.z,t:20}}
@@ -346,18 +366,37 @@ function gulAnim(h,t,dt){const k=h.wk,p=h.parts;if(!k||h.stun>0||!h.alive)return
   else if(k==='card'){a=-1.5;f=-.6;tx=.05}else if(k==='shelf'){a=-2.2+s*.5;f=-.4}else if(k==='bag'){a=-1.2-Math.max(0,s)*.5;f=-1.9+Math.max(0,s)*1.7;tx=.1}else if(k==='shoot'){a=s>.2?-3:-1.4;f=s>.2?-.2:-1.6}
   else if(k==='press'){a=-2.2-s*.7;f=-1+s*.8}else if(k==='pushup'){a=-1.4;f=-1+s*.8;h.root.position.y=(h.baseY||0)+.06+s*.07}else if(k==='pullup'){a=-3;f=-.4-s*.5;h.root.position.y=(h.baseY||0)+.45+s*.22}
   for(const n of ['R','L']){if((k==='hammer'||k==='card')&&n==='L')continue;const arm=p['arm'+n],fo=p['fore'+n];if(arm.userData.gone||fo.userData.gone)continue;const alt=k==='bag'&&n==='L';arm.rotation.set(alt?-1.2-Math.max(0,-s)*.5:a,0,(n==='L'?-1:1)*az);fo.rotation.x=alt?-1.9+Math.max(0,-s)*1.7:f}if(!p.torso.userData.gone&&tx)p.torso.rotation.x=tx}
+function gulLamps(g,dt,dark){g.lampT-=dt;if(g.lampT<=0){g.lampT=.3;const c=camera.position,ind=gulRoom(c.x,c.z),sel=g.lampSpots.filter(s=>s.day||dark>.05).map(s=>[(s.x-c.x)**2+(s.z-c.z)**2+(s.day===ind?0:900),s]).sort((a,b)=>a[0]-b[0]).slice(0,g.lamps.length).map(e=>e[1]);
+    for(const l of g.lamps)if(l.userData.s&&!sel.includes(l.userData.s))l.userData.s=null;const free=sel.filter(s=>!g.lamps.some(l=>l.userData.s===s));for(const l of g.lamps)if(!l.userData.s)l.userData.s=free.shift()||null}
+  for(const l of g.lamps){const u=l.userData,s=u.s;if(u.cur!==s){l.intensity=lerp(l.intensity,0,Math.min(1,dt*12));if(l.intensity<.04){u.cur=s;if(s){l.position.set(s.x,s.y,s.z);l.color.set(s.c);l.distance=s.d}}continue}
+    l.intensity=lerp(l.intensity,s?(s.day?s.i*(g.phase==='sleep'?.5:1):dark*s.i):0,Math.min(1,dt*6))}}
+/* ----- who saw what: a guard only turns his rifle on you if he watched you kill, was shot at, or ran out of patience with your weapon ----- */
+function gulAlarm(g,msg){if(g.lockdown)return;g.lockdown={t:0,shut:false};try{for(let i=0;i<6;i++)A.tone({f:i%2?620:880,dur:.42,gain:.08,at:i*.45,type:'sawtooth'})}catch(e){}toast('<b>LOCKDOWN</b> · '+msg+' Inmates are being sent to their cells.');toastT=6;for(const z of g.zeks)if(z.alive&&!z.busy){z.task=null;z.tk=rnd(0,.6)}for(const o of g.guards)o.tk=Math.min(o.tk,rnd(0,.8))}
+function gulWatch(g,dt){
+  for(const h of g.guards)if(!h.alive&&!h.deadSeen){h.deadSeen=true;g.bodies.push(h);const c=h.chest();let any=false;
+    for(const o of g.guards){if(!o.alive||o===h)continue;if(gulSees(o,c,45,-.3)||(P.cur&&gulSeesP(o,45))){o.gd.saw=true;o.prov=90;any=true;try{alertH(o,P.pos,true)}catch(e){}}else if(!o.gd.saw){o.prov=0;o.alert=false;o.st=null;o.alertIn=0}}
+    if(any){h.found=true;gulAlarm(g,h.gd.name+' has been killed in front of the guards.')}}
+  if(G.dead){for(const o of g.guards){o.gd.saw=false;o.prov=0;o.gd.warn=0;o.alert=false;o.st=null}return}
+  for(const o of g.guards){if(!o.alive)continue;const D=o.gd;if(o.prov>0&&!D.saw)D.saw=true;if(D.saw&&!(o.prov>0)){D.saw=false;o.alert=false;o.st=null}if(!D.saw&&(o.alert||o.alertIn>0)){o.alert=false;o.st=null;o.alertIn=0}}
+  /* somebody on duty walks into sight of a body */
+  for(const b of g.bodies){if(b.gone||b.found)continue;const q=b.root.position;for(const o of g.guards)if(o.alive&&!o.gd.tower&&!o.gd.asleep&&gulSees(o,V3(q.x,q.y+.4,q.z),15)){b.found=true;o.gd.th='A body. That is '+b.gd.name+'. Sound the alarm!';bark(o,'Man down! Lockdown!');gulAlarm(g,o.gd.name+' has found the body of '+b.gd.name+'.');break}}
+  const L=g.lockdown;if(!L)return;L.t+=dt;if(!L.shut&&L.t>26){L.shut=true;gulLock(g,true)}
+  for(const b of g.bodies){if(b.gone||b.clean&&b.clean.alive&&b.clean.gd.clean===b)continue;const q=b.root.position,c=g.guards.filter(o=>o.alive&&!o.gd.tower&&!o.gd.boss&&!o.gd.lt&&!o.gd.clean&&!o.gd.fight&&!(o.prov>0)).sort((x,y)=>gulDist(x,q)-gulDist(y,q))[0];if(c){b.clean=c;c.gd.clean=b;c.gd.cleanT=0;c.gd.cleanN=0;c.task=null;c.tk=0}}
+  if(L.t>40&&!g.bodies.some(b=>!b.gone)&&!g.guards.some(o=>o.alive&&o.prov>0)){g.lockdown=null;gulLock(g,g.phase==='sleep');for(const z of g.zeks){z.task=null;z.zk.ph=null;z.tk=rnd(0,1)}toast('Lockdown lifted · the block is open again');gulBell(g.phase)}}
 function gulTick(dt){const g=W.gul;if(!g)return;g.t+=dt;
-  if(g.hold!=null)g.clock=g.hold;else g.clock=(g.clock+dt/42*(g.phase==='sleep'?3.5:1))%24;const ph=gulPhase(g.clock);if(ph!==g.phase){const first=g.phase===null;g.phase=ph;if(!first)gulBell(ph);gulLock(g,ph==='sleep')}
+  if(g.hold!=null)g.clock=g.hold;else g.clock=(g.clock+dt/42*(g.phase==='sleep'?3.5:1))%24;const ph=gulPhase(g.clock);if(ph!==g.phase){const first=g.phase===null;g.phase=ph;if(!first)gulBell(ph);if(!g.lockdown)gulLock(g,ph==='sleep')}
   W.skyLock.t=((g.clock+1.5)/24)%1;g.night=g.clock>=19.3||g.clock<5.3;const dark=clamp((typeof SKY!=='undefined'&&SKY.dark)||0,0,1);
-  for(const l of g.lamps)l.intensity=l.userData.day?l.userData.i*(g.phase==='sleep'?.5:1):dark*l.userData.i;g.amb.intensity=dark*.55;g.snowM.uniforms.t.value+=dt;g.snowM.uniforms.cam.value.copy(camera.position);g.snowM.uniforms.a.value=.35+.5*(1-dark);g.snowO.visible=!gulRoom(camera.position.x,camera.position.z);
-  for(const s of g.sl){const on=dark>.3;s.l.intensity=on?6:0;s.cone.visible=on;if(!on)continue;const t=g.t;if(s.sz<0)s.at.set(s.sx*57-s.sx*(57+50*Math.sin(t*.17+s.ph)),0,-47+2.2*Math.sin(t*.4+s.ph));else s.at.set(s.sx*57-s.sx*(30+24*Math.sin(t*.21+s.ph)),0,47-(22+17*Math.sin(t*.33+s.ph*2)));s.l.target.position.copy(s.at);const d=s.cone.position.distanceTo(s.at);s.cone.lookAt(s.at);s.cone.scale.set(d*.11,d*.11,d)}
+  gulLamps(g,dt,dark);g.amb.intensity=dark*.55;g.snowM.uniforms.t.value+=dt;g.snowM.uniforms.cam.value.copy(camera.position);g.snowM.uniforms.a.value=.35+.5*(1-dark);g.snowO.visible=!gulRoom(camera.position.x,camera.position.z);
+  for(const s of g.sl){const on=dark>.3;s.l.intensity=on?6:0;s.cone.visible=s.disc.visible=on;if(!on)continue;const t=g.t;if(s.sz<0)s.at.set(s.sx*57-s.sx*(57+50*Math.sin(t*.17+s.ph)),0,-47+2.2*Math.sin(t*.4+s.ph));else s.at.set(s.sx*57-s.sx*(30+24*Math.sin(t*.21+s.ph)),0,47-(22+17*Math.sin(t*.33+s.ph*2)));s.l.target.position.copy(s.at);const d=s.cone.position.distanceTo(s.at);s.cone.lookAt(s.at);s.cone.scale.set(d*.11,d*.11,d);s.disc.position.set(s.at.x,.07,s.at.z);s.disc.scale.setScalar(d*.085)}
   if(g.fire&&Math.random()<dt*20)particle(V3(g.fire.x+rnd(-.5,.5),rnd(.9,2),g.fire.z+rnd(-1,1)),V3(rnd(-.3,.3),rnd(1,2.6),rnd(-.3,.3)),{color:pick([0xff7a18,0xffc040,0xff4a10]),add:true,s:rnd(.3,.8),life:rnd(.4,.9),g:-.5});
   if(Math.random()<dt*2.5)particle(V3(34,9,-10),V3(rnd(.2,.8),rnd(.6,1.2),rnd(-.2,.2)),{color:0x8f8f92,s:.5,grow:.9,life:3.2,g:-.1,op:.3});
   if(g.tip){g.tip.t-=dt;if(g.tip.t<=0)g.tip=null}
   /* doors: slide, and card doors close themselves */
   for(const i in g.ds){const s=g.ds[i],d=s.d;s.k=lerp(s.k,s.open?1:0,Math.min(1,dt*5));if(d.h)s.mesh.position.x=d.x-s.k*(d.w-.1);else s.mesh.position.z=d.z-s.k*(d.w-.1);if(d.lock==='card'&&s.open){s.t-=dt;if(s.t<=0&&gulDist2(d.x,d.z)>1.1&&!g.all.some(h=>h.alive&&Math.hypot(h.root.position.x-d.x,h.root.position.z-d.z)<1.1))gulDoor(g,+i,false)}}
-  for(const h of g.all){if(!h.alive){if(h.fight)gulFightTick(h,dt,g);if(h.gd&&h.gd.card&&!h.cardDrop){h.cardDrop=true;try{const p=h.root.position,it=addPickup('item',p.x+.5,p.z+.3,null,Math.max(0,p.y>4?0:p.y));it.card=true}catch(e){}}continue}
-    if(h.mode==='flee'||h.mode==='freeze'){if(!h.fight){h.goal=null;h.dest=null;h.way=null;h.task=null;h.wk=null}}
+  if(!g.script)gulWatch(g,dt);
+  for(const h of g.all){if(!h.alive){if(h.fight)gulFightTick(h,dt,g);if(h.gd&&h.gd.card&&!h.cardDrop){h.cardDrop=true;/* one card is enough: nobody drops another while you carry one or one is lying about */if(!P.card&&!W.pickups.some(q=>q.card))try{const p=h.root.position,it=addPickup('item',p.x+.5,p.z+.3,null,Math.max(0,p.y>4?0:p.y));it.card=true}catch(e){}}continue}
+    if(h.mode==='flee'&&h.zk&&!h.busy){/* inmates do not scatter: they know the way back to their cell */const C=h.zk.C;h.mode=null;h.modeT=0;if(h.task!=='hide'&&h.task!=='lockdown'){h.task=null;gulGo(h,'hide',C.sx,C.bz+(h.zk.up?.4:-.4),{run:true,sp:4.2,act:'kneel',th:'Shooting. Cell. Now.'})}}
+    else if(h.mode==='flee'||h.mode==='freeze'){if(!h.fight){h.goal=null;h.dest=null;h.way=null;h.task=null;h.wk=null}}
     if(h.fight)gulFightTick(h,dt,g);
     const d=h.dest,p=h.root.position;
     if(d&&!d.done&&!h.fight&&h.way){const wp=h.way[0];

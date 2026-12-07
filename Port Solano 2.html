@@ -785,7 +785,7 @@ function tick(dt){
   const frozen=G.paused||!!G.panel&&G.panel!=='bench';A.paused=G.paused;
   if(!frozen){update(dt)}
   renderer.clear();renderer.render(W.scene,camera);const showVM=!P.car&&!G.dead&&!(P.cur&&stats().scoped&&VM.ads>.85)&&!G.cine;if(showVM){renderer.clearDepth();renderer.render(vScene,vCam)}}
-function follow(c){const s=W.sun,d=W.sunDir;const px=Math.round(c.x/2)*2,pz=Math.round(c.z/2)*2;s.target.position.set(px,0,pz);s.position.set(px+d.x*90,d.y*90,pz+d.z*90);if(W.sky)W.sky.position.set(c.x,0,c.z)}
+function follow(c){const s=W.sun,d=W.sunDir;const px=Math.round(c.x/2)*2,pz=Math.round(c.z/2)*2;s.target.position.set(px,0,pz);s.position.set(px+d.x*90,d.y*90,pz+d.z*90);if(W.sky){W.sky.position.set(c.x,0,c.z);/* keep the dome inside the far plane, or low draw distance clips a black hole into it */W.sky.scale.setScalar(Math.min(1,camera.far*.88/900))}}
 function update(dt){const k=G.keys;edgeTurn(dt);fpsTick(dt);updateReflect(dt);
   VM.cool-=dt;VM.swap=Math.max(0,VM.swap-dt*3);VM.kick=Math.max(0,VM.kick-dt*(5+VM.kick*6));VM.spread=Math.max(0,VM.spread-dt*2.6);VM.cycle+=dt;P.hurtT=Math.max(0,P.hurtT-dt);G.shake=Math.max(0,G.shake-dt*.9);
   if(VM.reload>0){VM.reload-=dt;if(VM.reload<=0){VM.reload=0;finishReload()}}
