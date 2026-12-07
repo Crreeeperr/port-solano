@@ -1,0 +1,7 @@
+# Commercial recordings stay on your own computer: they are not yours to publish
+music/*.mp3
+music/*.m4a
+music/*.ogg
+music/*.wav
+music/*.flac
+.claude/

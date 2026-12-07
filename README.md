@@ -1,0 +1,31 @@
+# Port Solano
+
+A first-person crime game that runs in the browser (three.js). Story mode, hostage rescue with a run timer, and a sandbox with five maps.
+
+## Play
+
+- Online: open the GitHub Pages address of this repository.
+- On your own PC: double-click `Play Port Solano.bat`, or serve the folder (`python -m http.server 8765`) and open `http://localhost:8765/`.
+
+## Controls (all rebindable in Settings › Keybinds)
+
+| Key | Action |
+| --- | --- |
+| W A S D | move / drive (S reverses the plane on the ground) |
+| Mouse, L-click, R-click | look, fire, aim |
+| Q / E while aiming | lean left / right |
+| T | punch, or gun-butt with a weapon out |
+| Space / Ctrl | jump (hold to bunny hop), swim up / crouch, dive |
+| E | interact; on the map, set a waypoint where the cursor is |
+| F | enter / exit vehicle |
+| M | map |
+| C | customize gun |
+| V | flashlight (useful at night) |
+
+## Radio
+
+SLNO 99.1 plays your own music. Put audio files in the `music` folder (see `music/README.txt`). Song files are deliberately not part of this repository.
+
+## Leaderboard
+
+Hostage-rescue times are saved in your browser. To share one board between players, host any small endpoint that accepts `POST {map,name,t}` and answers `GET ?map=` with a JSON list, and paste its address in the Leaderboard panel.
