@@ -56,7 +56,7 @@ Car.prototype.update=function(dt){if(this.bar){const on=(performance.now()/180|0
   if(hit){const v=Math.abs(this.speed);
     if(hit.tag&&hit.tag.sl&&v>9){knockLight(hit.tag.sl,f.clone().multiplyScalar(Math.sign(this.speed)),v);this.speed*=.72;this.damage(v*.5);if(mine)G.shake=Math.max(G.shake,v/50);p.x=nx;p.z=nz}  /* fast: the pole shears off. Slow: it stops you */
     else if(this.crush&&hit.tag instanceof Car&&hit.tag!==this){const o=hit.tag;if(!o.dead)o.damage(9999);o.box.dead=true;o.mesh.scale.y=.4;this.speed*=.8;p.x=nx;p.z=nz}
-    else if(v>7){if(this.crash)this.crash(v,hit,f);A.impact(true,1,0);A.hiss({f:900,dur:.4,gain:clamp(v/30,0,.8)});if(mine){G.shake=v/40;if(v>18)hurtPlayer((v-18)*1.2)}this.damage(v*1.5/(this.armor||1));if(hit.tag&&hit.tag.damage)hit.tag.damage(v*2);this.speed*=-.25;this.avoid=1.1;this.turn=pick([-1.5,1.5])}
+    else if(v>7){if(this.crash)this.crash(v,hit,f);A.crash(clamp(v/22,.15,1)*(mine?1:clamp(14/(4+far),.05,1)),mine?0:panOf(p));if(mine){G.shake=v/40;if(v>18)hurtPlayer((v-18)*1.2)}this.damage(v*1.5/(this.armor||1));if(hit.tag&&hit.tag.damage)hit.tag.damage(v*2);this.speed*=-.25;this.avoid=1.1;this.turn=pick([-1.5,1.5])}
     else{this.speed=mine?0:this.speed*-.25;this.avoid=1.1;this.turn=pick([-1.5,1.5])}}
   else{p.x=nx;p.z=nz}
   this.spinWheels(dt);this.settle(dt);this.sync();
@@ -255,7 +255,7 @@ function rescueTick(dt){const R_=G.rescue;if(!R_||G.mode!=='rescue'||R_.done||R_
   for(const h of R_.hos){if(!h.alive&&!h.counted){h.counted=true;R_.lost++;toast('A hostage is down')}if(h.alive&&h.follow&&Math.hypot(h.root.position.x-R_.exfil.x,h.root.position.z-R_.exfil.z)<4.5){h.safe=true;h.follow=false;R_.saved++;toast(`Hostage secured ${R_.saved}/${R_.hos.length}`);A.tone({f:660,dur:.2,gain:.1,wet:false});A.tone({f:880,dur:.3,gain:.1,at:.15,wet:false})}}
   const foes=R_.foes.filter(h=>h.alive).length,left=R_.hos.filter(h=>h.alive&&!h.safe).length;$('objD').textContent=`Terrorists left ${foes} · Hostages secured ${R_.saved}/${R_.hos.length}`+(R_.lost?` · lost ${R_.lost}`:'')+(R_.hos.some(h=>h.follow)?' · lead them to the green ring':'');
   if(!left&&!G.dead){R_.done=true;const m=Math.floor(R_.t/60),s=Math.floor(R_.t%60),run=G.run;setMarker(null);banner(R_.saved===R_.hos.length?'All hostages rescued':R_.saved?'Mission complete':'Mission failed',5);
-    toast(`${R_.saved}/${R_.hos.length} rescued · ${R_.foes.length-foes}/${R_.foes.length} terrorists down · ${m}:${String(s).padStart(2,'0')}`);toastT=6;if(R_.saved){A.tone({f:523,dur:.5,gain:.1});A.tone({f:659,dur:.5,gain:.1,at:.14});A.tone({f:784,dur:.9,gain:.1,at:.28})}
+    toast(`${R_.saved}/${R_.hos.length} rescued · ${R_.foes.length-foes}/${R_.foes.length} terrorists down · ${typeof fmtT==='function'?fmtT(R_.t):m+':'+String(s).padStart(2,'0')}`);toastT=6;if(R_.saved){A.tone({f:523,dur:.5,gain:.1});A.tone({f:659,dur:.5,gain:.1,at:.14});A.tone({f:784,dur:.9,gain:.1,at:.28})}
     setTimeout(()=>{if(run===G.run&&G.mode==='rescue'){showMenu();loadWorld('city',false)}},6500)}}
 {const _ia=interactAny;interactAny=function(){if(G.panel)return;const h=hostageNear();if(h){h.follow=!h.follow;h.mode=h.follow?null:'freeze';toast(h.follow?'Hostage: “Right behind you.”':'Hostage: “I\'ll stay down.”');A.click(0,1400);return}_ia()};
  const _pt=promptText;promptText=function(){if(!G.panel){const h=hostageNear();if(h)return h.follow?'E · Tell hostage to stay':'E · Free hostage';if(P.car&&P.car.label)return P.car.label+' · F exit'}return _pt()};

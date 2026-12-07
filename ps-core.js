@@ -223,7 +223,7 @@ SPEC.splice(2,0,['Keybinds',[]]);
    if(SPEC[setTab][0]==='Audio'&&window.MUSIC)MUSIC.settings(box);
    if(SPEC[setTab][0]!=='Keybinds')return;
    for(const a in BINDS){const lab=document.createElement('label');lab.textContent=BINDS[a][0];const b=document.createElement('button');b.textContent=REBIND===a?'Press a key… (Esc cancels)':keyName(S['k_'+a]);if(REBIND===a)b.className='on';b.style.justifySelf='start';b.style.minWidth='150px';b.onclick=()=>{REBIND=a;renderSettings()};box.append(lab,b)}
-   box.insertAdjacentHTML('beforeend','<div class="note">Click a binding, then press the new key. If two actions share a key, the first one in this list wins. Mouse buttons (fire, aim), 1–4 and Esc are fixed. “Reset all” restores the defaults.</div>')}}
+   box.insertAdjacentHTML('beforeend','<div class="note">Click a binding, then press the new key. If two actions share a key, the first one in this list wins. Mouse buttons (fire, aim), Tab (weapon wheel) and Esc are fixed. “Reset all” restores the defaults.</div>')}}
 
 /* ---------- input ---------- */
 lock=function(){G.lockTry=Date.now();const el=$('view');if(!el.requestPointerLock)return;const plain=()=>{try{const q=el.requestPointerLock();q&&q.catch&&q.catch(()=>{})}catch(e){}};
@@ -236,7 +236,7 @@ bindInput=function(){const v=$('view');
     if(!document.pointerLockElement&&!G.panel&&!G.paused&&Date.now()-(G.lockTry||0)>1500)lock();
     if(e.code==='Escape'||c==='KeyP'){if(G.panel==='choice')return;if(G.panel){closePanels();lock()}else pause();return}
     if(c==='KeyM'){if(G.panel==='map'){closePanels();lock()}else if(!G.panel&&!G.paused&&window.openMap)openMap();return}
-    if(c==='KeyQ'||e.code==='Tab'){if(G.panel==='spawn'){closePanels();lock()}else if(G.mode==='sandbox'&&!G.paused){closePanels();openSpawn()}else if(c==='KeyQ')toast('The spawn menu is sandbox only')}
+    if(c==='KeyQ'){if(G.panel==='spawn'){closePanels();lock()}else if(G.mode==='sandbox'&&!G.paused){closePanels();openSpawn()}else if(c==='KeyQ')toast('The spawn menu is sandbox only')}
     if(c==='KeyC'){if(G.panel==='bench'){closePanels();lock()}else if(!G.panel)openBench()}
     if(G.panel||G.dead||G.cine)return;
     if(c==='KeyR'&&!P.car)reload();if(c==='KeyE')interactAny();if(c==='KeyN')radioKey();if(c==='KeyB'&&window.MUSIC)MUSIC.next(true);if(c==='KeyF')toggleCar();if(c==='KeyG'&&!P.car)dropGun();if(c==='KeyV')G.torch=!G.torch;if(c==='KeyX'&&G.talk){stopSpeech();nextLine()}
@@ -244,7 +244,7 @@ bindInput=function(){const v=$('view');
       else if(c==='KeyH'){CH.fly=!CH.fly;CH.noclip=false;P.vy=0;toast('Fly '+(CH.fly?'ON · Space up, Ctrl down, Shift fast':'OFF'))}
       else if(c==='KeyJ'){CH.noclip=!CH.noclip;CH.fly=CH.noclip;P.vy=0;toast('No clip '+(CH.noclip?'ON':'OFF'))}
       else{CH.god=!CH.god;if(CH.god)P.hp=100;toast('God mode '+(CH.god?'ON':'OFF'))}}
-    const n=['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);if(n>=0&&P.order[n]&&P.order[n]!==P.cur&&!P.car)equip(P.order[n]);if(e.code==='Digit0')equip(null)});
+    /* weapons are picked from the wheel (hold Tab) or the mouse wheel */});
   addEventListener('keyup',e=>{G.keys[canon(e.code)]=false;G.keys[e.code]=false});
   addEventListener('blur',()=>{G.keys={};G.mouse.l=G.mouse.r=false});
   v.addEventListener('mousedown',e=>{if(G.mode==='menu'||G.paused)return;if(G.panel){if(G.panel!=='choice'){closePanels();lock()}return}if(!document.pointerLockElement){lock();G.drag=true}

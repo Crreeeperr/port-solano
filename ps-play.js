@@ -23,7 +23,7 @@ function melee(){if(P.car||G.dead||G.cine||VM.melee>0||VM.reload>0||P.swim||P.do
 function meleeHit(){const o=P.eye(),f=camera.getWorldDirection(V3()),gun=!!P.cur;let best=null,bd=2.15;
   for(const h of W.humans){if(!h.alive)continue;const c=h.chest(),v=V3(c.x-o.x,0,c.z-o.z),d=v.length();if(d<bd&&d>.01&&Math.abs(c.y-o.y)<1.7&&v.normalize().dot(V3(f.x,0,f.z).normalize())>.5){best=h;bd=d}}
   if(!best){const r=W.ray(o,f,1.5);if(r&&!r.box.ground){if(r.box.glass)breakGlass(r.box);else{A.impact(r.box.metal,.5,0);if(r.box.tag&&r.box.tag.hit)r.box.tag.hit(gun?30:12)}G.shake=Math.max(G.shake,.12)}return}
-  const h=best,dir=V3(f.x,.05,f.z).normalize();G.shake=Math.max(G.shake,gun?.3:.2);A.tone({f:gun?150:110,to:55,dur:.12,gain:.5});A.hiss({f:gun?1900:700,dur:.06,gain:.35});
+  const h=best,dir=V3(f.x,.05,f.z).normalize();G.shake=Math.max(G.shake,gun?.3:.2);A.punch(gun);
   if(h.kind==='animal'){h.hit('torso',gun?55:30,h.chest(),dir,{wep:'melee'});hitMark(!h.alive,false);return}
   const face=P.pitch>-.32&&!h.parts.head.userData.gone,part=face?'head':'torso',g=h.parts[part],pt=g.getWorldPosition(V3()).add(V3(0,face?.09:.34,0)).addScaledVector(dir,-.1),dmg=gun?(face?21:52):(face?12:30),was=h.alive;
   if(face)h.php.head+=dmg;h.stun=gun?1.1:.7;h.hit(part,dmg,pt,dir,{wep:'melee'});
@@ -52,7 +52,7 @@ function splatter(dir){if(G.dead)return;const p=P.pos.clone();G.dead=true;P.hp=0
     for(let i=0;i<10;i++){const d=V3(dir.x+rnd(-.9,.9),rnd(-.6,.9),dir.z+rnd(-.9,.9)).normalize(),r=W.ray(c,d,3.5);if(r&&!r.box.ground)splat(c.clone().addScaledVector(d,r.t),r.n,rnd(.5,1.6))}
     for(let i=0;i<16;i++)particle(c,V3(rnd(-4,4),rnd(0,5),rnd(-4,4)),{color:FX.bloodHex||0x7d0306,s:rnd(.3,.8),grow:1.5,life:rnd(.3,.7),g:2,op:.75})}
   A.boom&&A.boom(.55);A.splat(1);A.tone({f:70,to:30,dur:.4,gain:.7});G.shake=1.2;G.deathCam={c:p.clone().add(V3(0,.9,0)),a:P.yaw+Math.PI*.75,t:0};die();banner('Splattered',2.8)}
-{const _mv=movePlayer;movePlayer=function(dt){const vx=P.vx,vz=P.vz,s0=Math.hypot(vx,vz);_mv(dt);if(s0>15.5&&!P.swim&&!CH.noclip&&!(CH.god&&G.mode==='sandbox')){const s1=Math.hypot(P.vx,P.vz);if(s0-s1>9.5)splatter(V3(vx/s0,0,vz/s0))}};
+{const _mv=movePlayer;movePlayer=function(dt){const vx=P.vx,vz=P.vz,s0=Math.hypot(vx,vz);_mv(dt);if(s0>8.33&&!P.car&&!P.swim&&!CH.noclip&&!(CH.god&&G.mode==='sandbox')){const s1=Math.hypot(P.vx,P.vz);if(s0-s1>5.6&&s1<s0*.45)splatter(V3(vx/s0,0,vz/s0))}};
  const _cam=updateCamera;updateCamera=function(dt){_cam(dt);if(!P.car&&P.lean)camera.rotation.z-=P.lean*.16;
    const dc=G.deathCam;if(dc){if(!G.dead){G.deathCam=null;return}dc.t+=dt;const a=dc.a+dc.t*.45,dir=V3(Math.sin(a),.48,Math.cos(a)).normalize(),r=W.ray(dc.c,dir,6.2),len=r?Math.max(1.2,r.t-.3):6.2;camera.position.copy(dc.c).addScaledVector(dir,len);camera.lookAt(dc.c);camera.fov=70;camera.updateProjectionMatrix();follow(camera.position)}};
  const _u=update;update=function(dt){_u(dt);leanTick(dt);if(VM.melee>0){VM.melee-=dt;if(!VM.mHit&&1-VM.melee/VM.meleeDur>.3){VM.mHit=true;meleeHit()}}}}
@@ -95,7 +95,7 @@ buildCar=function(color,police){const g=new T.Group(),rim=M.chrome.clone(),paint
 
 Car.prototype.shatter=function(n,quiet){const u=this.mesh.userData,m=u.panes&&u.panes[n];if(!m||!m.visible)return false;m.visible=false;m.updateWorldMatrix(true,false);const a=m.geometry.attributes.position,c=V3();
   for(let i=0;i<12;i++){const k=Math.random()*a.count|0,p=V3().fromBufferAttribute(a,k).lerp(V3().fromBufferAttribute(a,(k+2)%a.count),Math.random()).applyMatrix4(m.matrixWorld),s=new T.Mesh(FX.quad,M.glass);c.add(p);s.position.copy(p);s.scale.set(rnd(.03,.1),rnd(.03,.1),1);s.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));W.scene.add(s);debris(s,V3(rnd(-1.6,1.6),rnd(-.4,1.6),rnd(-1.6,1.6)),V3(rnd(-9,9),rnd(-9,9),rnd(-9,9)),5,.008)}
-  if(!quiet){c.multiplyScalar(1/12);const v=clamp(8/(3+c.distanceTo(P.pos)),.05,.7),pan=panOf(c);A.hiss({f:5600,type:'highpass',dur:.22,gain:v,pan});for(let i=0;i<5;i++)A.click(.03+i*.05,rnd(3500,7000),v*.3)}return true};
+  if(!quiet){c.multiplyScalar(1/12);const v=clamp(8/(3+c.distanceTo(P.pos)),.05,.7),pan=panOf(c);A.glass(v,pan)}return true};
 Car.prototype.shatterAll=function(){const u=this.mesh.userData;if(!u.panes)return;let q=false;for(const n in u.panes){this.shatter(n,q);q=true}};
 /* a round arriving at the car: which pane it comes through, and whether it finds the driver */
 Car.prototype.shot=function(pt,d){const u=this.mesh.userData;if(!u.panes||this.dead)return;this.mesh.updateWorldMatrix(true,false);const inv=new T.Matrix4().copy(this.mesh.matrixWorld).invert(),p=pt.clone().applyMatrix4(inv),v=d.clone().transformDirection(inv);let prev=p.clone().addScaledVector(v,-.25),inside=false;

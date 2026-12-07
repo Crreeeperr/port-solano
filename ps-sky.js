@@ -84,7 +84,7 @@ function skyApply(dt,force){if(!SKY.on||SKY.w!==W)return;const b=SKY.b,sm=(a,c,x
   SKY.lampT-=dt;if(SKY.lampT<=0){SKY.lampT=.3;const cp=camera.position,near=dark>.02&&W.sl?W.sl.filter(o=>!o.fall).map(o=>[(o.x-cp.x)**2+(o.z-cp.z)**2,o]).filter(e=>e[0]<4200).sort((p,q)=>p[0]-q[0]):[];SKY.lamps.forEach((l,i)=>{const e=near[i];if(!e){l.intensity=0;l.userData.on=false;return}const o=e[1];l.position.set(o.x+Math.sin(o.ry)*1.2,5.5,o.z+Math.cos(o.ry)*1.2);l.userData.on=true})}
   for(const l of SKY.lamps)if(l.userData.on)l.intensity=dark*2.6;
   /* rain */const inside=W.rooms&&W.rooms.some(r=>P.pos.x>r.x0&&P.pos.x<r.x1&&P.pos.z>r.z0&&P.pos.z<r.z1)&&!P.car;SKY.rainO.visible=SKY.rain>.03&&!inside;SKY.rainM.uniforms.t.value+=dt;SKY.rainM.uniforms.cam.value.copy(camera.position);SKY.rainM.uniforms.a.value=SKY.rain*.5*(.35+.65*lit);
-  if(SKY.rain>.05&&A.ctx&&A.ctx.state==='running'&&G.mode!=='menu'){SKY.rs=(SKY.rs||0)-dt;if(SKY.rs<=0){SKY.rs=.22;A.hiss({f:rnd(3200,5200),type:'highpass',q:.4,dur:.5,gain:SKY.rain*(inside?.012:.035)*(A.ambVol===undefined?1:A.ambVol)})}}
+  rainSound(SKY.rain,inside,dt);sndTick(dt);
   /* glare */const g=SKY.glare;let vis=0;if(S.glare&&!useMoon&&sy>.02&&cl<.75){const cd=camera.getWorldDirection(V3());if(cd.dot(sun)>.2){SKY.gt=(SKY.gt||0)-dt;if(SKY.gt<=0){SKY.gt=.08;SKY.gb=!!W.ray(camera.position,sun,260)}vis=SKY.gb?0:(1-cl*1.2)*sm(.2,.75,cd.dot(sun))}}
   SKY.gv=lerp(SKY.gv,Math.max(0,vis),Math.min(1,dt*9));g.visible=SKY.gv>.01;if(g.visible){g.position.copy(camera.position).addScaledVector(sun,600);g.scale.setScalar(260+warm*160);g.material.opacity=SKY.gv*.55;g.material.color.copy(sc)}}
 function clockText(){const m=Math.floor(SKY.t*1440),h=Math.floor(m/60),mm=m%60;return(h%12||12)+':'+(mm<10?'0':'')+mm+(h<12?' am':' pm')}
@@ -134,4 +134,3 @@ function gpsLine(c,tx,tz,lw){const g=G.gps;if(!g||!g.path)return;c.save();c.stro
 {const _lw=loadWorld;loadWorld=function(name,story){G.gps=null;_lw(name,story);try{skyInit()}catch(e){console.error(e);SKY.on=false}};
  const _t=tick;tick=function(dt){if(SKY.on&&!(G.paused&&G.mode!=='menu'))try{skyApply(dt)}catch(e){console.error(e);SKY.on=false}_t(dt)};
  const _in=init;init=function(){_in();try{bloomInit()}catch(e){console.error(e)}legend()}}
-init();

@@ -1,0 +1,31 @@
+﻿Port Solano - sound credits
+===========================
+Every sound in this folder is a real recording that is free to reuse.
+
+CC0 / public domain (no attribution required, credited anyway)
+--------------------------------------------------------------
+glock*, m4*, awp*, pump*  - "The Free Firearm Sound Library" (prepared set), via OpenGameArt.org, CC0.
+                            glock = Walther PPQ 9 mm (striker-fired 9 mm pistol; the library has no Glock)
+                            m4    = AR-15 / M4 carbine, 5.56x45
+                            awp   = Tikka T3 bolt-action rifle, .30-06 (the library has no L96 / AWM)
+                            pump  = Benelli Nova pump-action shotgun, 12 gauge
+                            *far* = the same guns recorded from mid distance
+step_hard*, step_grass*, scream1, gasp, cough, punch1, punch2, gore*, crash1, crickets
+                          - "Owlish Media Sound Effects" by Owlish Media, via OpenGameArt.org, CC0.
+boom2, boom3              - "Impacts" pack, via OpenGameArt.org, CC0.
+boom1, glass1, glass2, punch3, punch4, splash*, door*, slam*, crash2, plop, switch
+                          - "100 CC0 SFX" by rubberduck, via OpenGameArt.org, CC0.
+step_wood*, step_wet*, step_in*, glass3, glass4, hit_stone*, hit_metal*, hit_wood*, punch5, lock, thunder, traffic
+                          - "100 CC0 SFX #2" by rubberduck, via OpenGameArt.org, CC0.
+rain.ogg                  - "Rain (1).ogg", Wikimedia Commons, public domain.
+scream2.ogg               - "NOW screaming.ogg", Wikimedia Commons, CC0.
+
+Attribution required
+--------------------
+fountain.ogg              - "Fountainnoise.ogg" by Secretlondon, Wikimedia Commons,
+                            CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Unmodified.
+birds.mp3                 - "Birdsong Bourne Woods 2020-04-27 0722.mp3" by Robert EA Harvey, Wikimedia Commons,
+                            CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Unmodified.
+
+The gun, footstep and voice recordings were trimmed, mixed to mono and down-sampled for the game.
+Engines, sirens, radio chatter and interface clicks are still synthesized in the browser.

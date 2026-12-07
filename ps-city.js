@@ -215,7 +215,7 @@ function fountain(w,x,z,y,R,top){const wm=waterMat({x,z,r:0,amp:.45,deep:'#1c6a8
   w.anim.push(dt=>{const d=Math.hypot(camera.position.x-x,camera.position.z-z);if(d>120){im.visible=false;return}im.visible=true;t+=dt;
     for(let i=0;i<n;i++){const[p0,a,k,up]=ph[i];let px,py,pz,u;if(up){const T_=1.18;u=(t/T_+p0)%1;const tt=u*T_;py=top+5.8*tt-4.9*tt*tt;px=x+Math.cos(a)*k*.55*tt;pz=z+Math.sin(a)*k*.55*tt}else{const T_=.9;u=(t/T_+p0)%1;const tt=u*T_,rr=R*(.82-.62*u);py=y+4.4*tt-4.9*tt*tt;px=x+Math.cos(a)*rr;pz=z+Math.sin(a)*rr}
       sc.setScalar(.7+u*1.1);m4.makeScale(sc.x,sc.y*1.5,sc.z);m4.setPosition(px,Math.max(py,y),pz);im.setMatrixAt(i,m4)}im.instanceMatrix.needsUpdate=true;
-    sp-=dt;if(sp<=0&&d<26&&A.ctx&&!G.paused){sp=.33;A.hiss({f:rnd(2400,3800),type:'bandpass',q:.8,dur:.4,gain:clamp(.5/(4+d),.004,.05)})}});
+    sp-=dt;if(!fountainSound(x,y,z,Math.hypot(P.pos.x-x,P.pos.z-z))&&sp<=0&&d<26&&A.ctx&&!G.paused){sp=.33;A.hiss({f:rnd(2400,3800),type:'bandpass',q:.8,dur:.4,gain:clamp(.5/(4+d),.004,.05)})}});
   /* spray drifts over the rim and pools on the paving */const pm=new T.MeshStandardMaterial({color:0x16242b,roughness:.03,metalness:.2,transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3});
   for(let k=0;k<9;k++){const a=k*.7+rnd(0,.5),rr=R+rnd(1.1,4.2),m=new T.Mesh(new T.CircleGeometry(1,18),pm);m.rotation.x=-Math.PI/2;m.rotation.z=rnd(0,3);m.scale.set(rnd(.45,1.3),rnd(.3,.9),1);const px=x+Math.cos(a)*rr,pz=z+Math.sin(a)*rr;m.position.set(px,.215,pz);m.receiveShadow=true;w.scene.add(m)}}
 {const _sq=SPECIAL.square;SPECIAL.square=function(w,x,z,S){_sq(w,x,z,S);fountain(w,x,z-6,.86,3.55,2.95);

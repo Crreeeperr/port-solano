@@ -19,6 +19,8 @@ function mergeGroup(root,skip){root.updateMatrixWorld(true);const inv=new T.Matr
 
 /* ---------- materials ---------- */
 {const _gm=gunMaterials;gunMaterials=function(){_gm();
+  {/* Glock RTF grip texture: rows of tiny raised squares */const cv=canvas(64),x=cv.getContext('2d');x.fillStyle='#0f1011';x.fillRect(0,0,64,64);for(let i=0;i<8;i++)for(let j=0;j<8;j++){x.fillStyle='#232528';x.fillRect(i*8+2,j*8+2,4,4);x.fillStyle='#303236';x.fillRect(i*8+2,j*8+2,2,2)}
+   const tx=texOf(cv);tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.repeat.set(3,6);GM.rtf=new T.MeshStandardMaterial({map:tx,bumpMap:tx,bumpScale:.004,roughness:.85,metalness:.1})}
   GM.dark=flat('#08090a',.7,.2);GM.opt=flat('#1d1f22',.5,.7);GM.tubeMat=flat('#191b1e',.42,.75,{side:T.DoubleSide});
   GM.objGlass=flat('#2b1a44',.04,1,{side:T.DoubleSide,envMapIntensity:2});GM.eyeGlass=flat('#04060a',.03,.9,{side:T.DoubleSide,envMapIntensity:1.6});GM.fiber=glow(0xff3a20);
   /* gold now mirrors the world the way chrome does: near-zero roughness, shallow camo relief, strong environment */
@@ -89,7 +91,7 @@ const knob=(g,r,len,mat,x,y,z,side)=>part(g,new T.CylinderGeometry(r,r,len,16),m
 
 /* ---------- the three rebuilt firearms ---------- */
 const _buildGun0=buildGun;
-function buildGunFull(id,c){if(id==='pump'){const g=_buildGun0(id,c);g.userData.left=[0,.012,-.3];g.userData.leftR=.028;return g}
+function buildGunFull(id,c){
  const g=new T.Group(),body=c.finish==='tan'?GM.fde:c.finish==='olive'?GM.green:c.finish==='chrome'?M.chrome:GM.poly,u={id};let muzzleF,muzzleY,sightY,eye;
  if(id==='glock'){const top=c.finish==='chrome'?M.chrome:GM.slide,slide=new T.Group();g.add(slide);u.slide=slide;
    prof(slide,[[-.052,.022],[.128,.022],[.134,.028],[.134,.052],[.129,.058],[-.048,.058],[-.054,.05]],.0265,top,.0035);                                  /* slide, chamfered nose */
@@ -100,18 +102,22 @@ function buildGunFull(id,c){if(id==='pump'){const g=_buildGun0(id,c);g.userData.
    /* Glock 17 frame: 22° grip rake, humped backstrap, squared and undercut trigger guard, flared magazine well */
    profH(g,[[-.05,.022],[.128,.022],[.128,.004],[.1,-.002],[.072,-.002],[.069,-.008],[.066,-.031],[.059,-.036],[.014,-.036],[.004,-.026],[-.004,-.05],[-.03,-.105],[-.086,-.105],[-.079,-.085],[-.066,-.052],[-.05,-.028],[-.053,-.004],[-.07,.01],[-.068,.016]],
      [[[.012,-.004],[.058,-.004],[.057,-.026],[.05,-.03],[.02,-.03],[.012,-.018]]],.0275,body,.0045);
-   for(const sx of [-1,1]){const t=textPlane(sx<0?'GLOCK   17   AUSTRIA   9x19':'17 Gen3  ·  BXK 472',.085,.0075,'#b9bcc0',null,false);t.position.set(sx*.01345,.04,-.058);t.rotation.y=sx*Math.PI/2;slide.add(t);
+   for(let f=.094;f<.124;f+=.0058)for(const sx of [-1,1])bx(slide,.0012,.026,.0026,GM.dark,sx*.0131,.04,-f);                                             /* Gen5 front serrations */
+   bx(slide,.0268,.0012,.17,GM.dark,0,.0232,-.04);                                                                                                          /* slide-to-frame gap */
+   for(const sx of [-1,1]){const t=textPlane(sx<0?'GLOCK   17 Gen5   AUSTRIA   9x19':'17 Gen5  ·  BXK 472',.085,.0075,'#b9bcc0',null,false);t.position.set(sx*.01345,.04,-.058);t.rotation.y=sx*Math.PI/2;slide.add(t);
      part(g,new T.TorusGeometry(.0045,.0009,6,16),GM.dark,sx*.0142,-.062,.046,0,Math.PI/2);bx(g,.0012,.012,.024,GM.dark,sx*.0141,-.001,-.022)}                 /* roll marks, grip medallion, thumb rests */
-   for(const[py,pz]of [[.011,-.03],[.006,.012],[-.012,.03]])part(g,new T.CylinderGeometry(.0017,.0017,.0285,8),GM.steel,0,py,pz,0,0,Math.PI/2);            /* trigger, locking-block and trigger-housing pins */
+   for(const[py,pz]of [[.011,-.03],[-.012,.03]])part(g,new T.CylinderGeometry(.0017,.0017,.0285,8),GM.steel,0,py,pz,0,0,Math.PI/2);            /* trigger, locking-block and trigger-housing pins */
    bx(g,.006,.004,.012,GM.steel,0,-.0035,-.118);                                                                                                           /* serial plate */
    prof(g,[[.03,-.004],[.036,-.004],[.034,-.014],[.038,-.022],[.034,-.023],[.029,-.014]],.006,GM.poly,.001);bx(g,.002,.012,.002,GM.steel,0,-.013,-.0355);  /* trigger and safety tab */
-   bx(g,.0026,.007,.008,GM.poly,-.0142,-.02,-.002);bx(g,.0016,.004,.022,GM.steel,-.0142,.016,-.012);for(const sx of [-1,1])bx(g,.0016,.005,.008,GM.steel,sx*.0142,.01,-.05); /* mag catch, slide stop, takedown tabs */
-   for(let k=0;k<8;k++){bx(g,.0288,.0022,.034,body,0,-.046-k*.0068,.028+k*.0031,.4);for(const sx of [-1,1])bx(g,.0013,.003,.03,GM.dark,sx*.01395,-.048-k*.0068,.03+k*.0031,.4)}  /* stippled panels */
-   for(const y of [-.056,-.078])bx(g,.022,.006,.007,body,0,y,-(.0+(y+.05)*.47)+.002,.4);                                                                   /* finger grooves */
+   bx(g,.003,.0085,.0105,GM.poly,-.0142,-.02,-.002);for(const sx of [-1,1]){bx(g,.0016,.004,.022,GM.steel,sx*.0142,.016,-.012);bx(g,.0022,.0045,.007,GM.steel,sx*.0146,.0165,.001);bx(g,.0016,.005,.008,GM.steel,sx*.0142,.01,-.05)} /* large mag catch, ambidextrous slide stop, takedown tabs */
+   /* Gen5 grip: no finger grooves, fine pyramid texture on the sides and both straps, flared magazine well */
+   {const tex=['chrome','gold','woodland'].includes(c.finish)?body:GM.rtf;for(const sx of [-1,1])bx(g,.0012,.058,.03,tex,sx*.0139,-.07,.0445,-.42);bx(g,.019,.052,.003,tex,0,-.078,.0165,-.44);bx(g,.019,.046,.003,tex,0,-.08,.0762,-.36);
+    bx(g,.0312,.007,.064,body,0,-.1015,.058);for(const sx of [-1,1])bx(g,.003,.012,.05,body,sx*.0143,-.097,.058,0,0,sx*.35)}
    bx(g,.0245,.0045,.018,body,0,-.0035,-.084);bx(g,.0245,.0045,.014,body,0,-.0035,-.108);bx(g,.019,.004,.05,body,0,-.0025,-.096);                          /* single-slot accessory rail */
-   bx(g,.0235,.007,.05,body,0,-.1065,.058);                                                                                                               /* magazine floor plate */
+   bx(g,.0245,.008,.054,body,0,-.1095,.059);bx(g,.0245,.004,.01,body,0,-.1075,.029);                                                                       /* magazine floor plate with its front lip */
+
    u.mag=magPart(c.mag,.021,-.07,-.06,-.024,c.mag==='standard'?.035:.07,0,.4);g.add(u.mag);
-   muzzleY=.041;muzzleF=muzzlePart(g,c.muzzle,.041,.138);gripPart(g,c.grip,-.006,.095);sightY=sightPart(slide,c.sight,.058,0,-.038,.12,c.sight!=='iron');u.right=[0,-.054,.04];u.left=[-.028,-.07,.026];eye=.3}
+   muzzleY=.041;muzzleF=muzzlePart(g,c.muzzle,.041,.138);gripPart(g,c.grip,-.006,.095);sightY=sightPart(slide,c.sight,.058,0,-.038,.12,c.sight!=='iron');if(c.sight==='iron'){/* low-profile Glock sights with the white U outline */const sg=slide.children[slide.children.length-1],wt=glow(0xf2f2ee);bx(sg,.0105,.0016,.0006,wt,0,.0085,.0428);for(const sx of [-1,1])bx(sg,.0014,.009,.0006,wt,sx*.0052,.0135,.0428);sg.scale.y=.5;sightY=.058+.019*.5}u.right=[0,-.054,.04];u.left=[-.028,-.07,.026];eye=.3}
  if(id==='m4'){const rc=body===GM.poly?GM.alu:body,h0=.155,h1=.325,hm=(h0+h1)/2,hl=h1-h0;
    prof(g,[[-.085,.03],[.14,.03],[.14,.066],[.132,.072],[-.085,.072],[-.094,.062]],.04,rc,.004);                                                        /* flat-top upper */
    profH(g,[[-.09,.03],[.14,.03],[.14,-.012],[.132,-.046],[.058,-.05],[.05,-.03],[.044,-.045],[-.012,-.047],[-.02,-.03],[-.08,-.022],[-.094,0]],[[[-.008,-.016],[.04,-.016],[.04,-.038],[-.008,-.04]]],.034,rc,.003); /* lower, magwell, guard */
@@ -123,24 +129,55 @@ function buildGunFull(id,c){if(id==='pump'){const g=_buildGun0(id,c);g.userData.
    u.charge=bx(g,.05,.008,.014,GM.alu,0,.07,.09);rail(g,.071,-.075,.135,GM.alu);
    tube(g,.0145,.2,GM.alu,0,.04,.19);tube(g,.0195,.012,GM.steel,0,.04,.1);                                                                              /* buffer tube, castle nut */
    profH(g,[[-.17,.062],[-.335,.064],[-.34,.058],[-.34,-.062],[-.325,-.066],[-.2,.012],[-.17,.016]],[[[-.25,.01],[-.318,.01],[-.318,-.03]]],.038,body,.006);bx(g,.04,.128,.012,M.rubber,0,-.001,.345);bx(g,.012,.008,.03,GM.steel,0,.006,.2); /* M4 stock */
-   tube(g,.034,.014,GM.alu,0,.037,-.147);part(g,new T.CylinderGeometry(.0275,.0275,hl,8),rc,0,.037,-hm,-Math.PI/2,Math.PI/8,0);bx(g,.02,.008,hl,rc,0,.065,-hm);rail(g,.071,h0,h1,GM.alu);                           /* delta ring, quad-rail handguard */
-   bx(g,.018,.006,hl,GM.alu,0,.0075,-hm);for(let f=h0+.004;f<h1;f+=.016){bx(g,.025,.007,.008,GM.alu,0,.0015,-f);for(const sx of [-1,1])bx(g,.007,.025,.008,GM.alu,sx*.0335,.037,-f)}for(const sx of [-1,1])bx(g,.006,.018,hl,GM.alu,sx*.0285,.037,-hm);
-   tube(g,.0095,.237,GM.steel,0,.037,-.4435);tube(g,.0118,.032,GM.steel,0,.037,-.36);prof(g,[[.343,.045],[.377,.045],[.368,.098],[.352,.098]],.012,GM.steel,.002);for(const sx of [-1,1])bx(g,.002,.014,.012,GM.steel,sx*.007,.1,-.36); /* barrel, gas block, front sight tower */
-   bx(g,.008,.008,.014,GM.steel,0,.024,-.365);part(g,new T.TorusGeometry(.007,.0018,6,12),GM.steel,0,.02,-.348,0,Math.PI/2);tube(g,.0086,.04,GM.steel,0,.037,-.48,.0105);
-   muzzleY=.037;muzzleF=muzzlePart(g,c.muzzle,.037,.56);u.mag=magPart(c.mag,.024,-.035,.062,.112,.135,.038,0);g.add(u.mag);gripPart(g,c.grip,-.004,.24);
+   /* delta ring, then the M4's round two-piece handguard: tapered, ribbed all the way along, vent holes top and bottom */
+   lathe(g,[[.02,.14],[.033,.14],[.0355,.146],[.0355,.153],[.03,.157],[.02,.157]],GM.alu,0,.037,0,24);for(let a=0;a<12;a++)bx(g,.004,.0725,.01,GM.alu,0,.037,-.1495,0,0,a*Math.PI/12);
+   {const pts=[[.02,h0],[.0338,h0]];const n=15,st=(hl-.012)/n;for(let i=0;i<n;i++){const f=h0+.006+i*st,r=lerp(.0338,.0302,i/n);pts.push([r,f],[r,f+st*.55],[r-.0022,f+st*.68],[r-.0022,f+st*.9])}pts.push([.0302,h1-.004],[.0285,h1],[.02,h1]);
+    const hg=lathe(g,pts,body,0,.037,0,26);hg.scale.set(.93,1.04,1);for(let i=0;i<7;i++){const f=h0+.03+i*.019,r=lerp(.0338,.0302,(f-h0)/hl)*1.04;for(const sx of [-1,1])for(const sy of [-1,1])bx(g,.0065,.003,.0075,GM.dark,sx*.0085,.037+sy*(r-.0012),-f)}
+    for(const sx of [-1,1])bx(g,.0012,.003,hl-.01,GM.dark,sx*.0316,.037,-hm)}
+   lathe(g,[[.012,h1],[.0295,h1],[.0295,h1+.004],[.02,h1+.008],[.012,h1+.008]],GM.steel,0,.037,0,3).rotation.z=Math.PI/2;                                  /* triangular handguard cap */
+   if(c.grip!=='none')rail(g,-.0005,.2,.29,GM.alu);
+   /* barrel with the M203 step, gas block, and the A2 front sight base: A-frame, protective ears, post, bayonet lug, sling swivel */
+   tube(g,.0095,.065,GM.steel,0,.037,-.3575);tube(g,.0092,.05,GM.steel,0,.037,-.41);tube(g,.008,.038,GM.steel,0,.037,-.454);tube(g,.0092,.087,GM.steel,0,.037,-.5165);tube(g,.003,.2,GM.steel,0,.058,-.24);
+   tube(g,.0128,.012,GM.steel,0,.037,-.351);tube(g,.0128,.012,GM.steel,0,.037,-.377);bx(g,.014,.012,.038,GM.steel,0,.05,-.364);
+   prof(g,[[.345,.054],[.383,.054],[.376,.07],[.37,.094],[.357,.094],[.352,.07]],.011,GM.steel,.002);bx(g,.02,.006,.02,GM.steel,0,.096,-.3635);
+   for(const sx of [-1,1])prof(g,[[.354,.097],[.373,.097],[.371,.113],[.366,.117],[.356,.113]],.0022,GM.steel,.0006,sx*.0078);tube(g,.0017,.014,GM.steel,0,.104,-.3635).rotation.x=0;
+   bx(g,.008,.007,.03,GM.steel,0,.0235,-.375);bx(g,.01,.004,.008,GM.steel,0,.0215,-.388);bx(g,.006,.012,.006,GM.steel,0,.02,-.35);part(g,new T.TorusGeometry(.0085,.0016,6,14),GM.steel,0,.008,-.35,0,Math.PI/2);
+   muzzleY=.037;muzzleF=muzzlePart(g,c.muzzle,.037,.56);u.mag=magPart(c.mag,.024,-.035,.062,.112,.135,.038,0);g.add(u.mag);if(c.mag!=='drum')for(const f of [.074,.1])bx(u.mag,.0256,.05,.0035,GM.alu,0,-.066,-f);bx(g,.0385,.006,.02,GM.dark,0,.052,.322);gripPart(g,c.grip,-.0065,.24);
    sightY=sightPart(g,c.sight,.081,c.sight==='iron'?0:.03,-.06,.36);if(c.sight==='iron'){part(g,new T.TorusGeometry(.008,.0022,8,16),GM.poly,0,.101,.06);bx(g,.012,.016,.012,GM.poly,0,.09,.06);knob(g,.006,.006,GM.steel,.012,.092,.06,true)}
-   u.right=[0,-.06,.05];if(c.grip==='vertical'){u.left=[0,-.06,-.24];u.leftPose='vgrip'}else if(c.grip==='angled'){u.left=[0,.014,-.235];u.leftR=.036}else{u.left=[0,.037,-.24];u.leftR=.031}eye=.2}
+   u.right=[0,-.06,.05];if(c.grip==='vertical'){u.left=[0,-.06,-.24];u.leftPose='vgrip'}else if(c.grip==='angled'){u.left=[0,.014,-.235];u.leftR=.036}else{u.left=[0,.037,-.24];u.leftR=.034}eye=.2}
  if(id==='awp'){const st=c.finish==='black'?GM.green:body;
-   profH(g,[[-.4,-.1],[-.4,.045],[-.385,.052],[-.25,.052],[-.2,.03],[-.1,.024],[-.08,.034],[.31,.034],[.325,.02],[.32,-.012],[.15,-.03],[0,-.034],[-.03,-.042],[-.062,-.112],[-.118,-.106],[-.11,-.06],[-.19,-.052],[-.27,-.112],[-.385,-.112]],
+   profH(g,[[-.4,-.1],[-.4,.045],[-.385,.052],[-.25,.052],[-.2,.03],[-.1,.024],[-.08,.034],[.372,.034],[.386,.024],[.386,-.028],[.378,-.038],[.16,-.038],[.15,-.03],[0,-.034],[-.03,-.042],[-.062,-.112],[-.118,-.106],[-.11,-.06],[-.19,-.052],[-.27,-.112],[-.385,-.112]],
      [[[-.13,-.012],[-.18,-.012],[-.24,-.04],[-.25,-.07],[-.2,-.036],[-.135,-.04]]],.054,st,.01);                                                         /* thumbhole chassis stock */
-   bx(g,.05,.165,.02,M.rubber,0,-.03,.41);bx(g,.052,.16,.006,GM.poly,0,-.03,.397);bx(g,.046,.026,.13,GM.poly,0,.064,.3);for(const z of [.26,.34])tube(g,.005,.02,GM.steel,0,.05,z); /* butt pad, spacer, cheek piece */
-   for(const f of [-.33,-.22,.06,.2,.29])for(const sx of [-1,1])knob(g,.005,.002,GM.steel,sx*.0276,f<0?.02:.006,-f,true);for(let f=.1;f<.29;f+=.045)bx(g,.056,.008,.026,GM.dark,0,.013,-f);
+   bx(g,.05,.165,.02,M.rubber,0,-.03,.41);bx(g,.052,.16,.006,GM.poly,0,-.03,.397);bx(g,.046,.026,.13,st,0,.064,.3);prof(g,[[-.385,-.108],[-.325,-.108],[-.332,-.134],[-.378,-.14]],.03,st,.006);for(const z of [.26,.34])tube(g,.005,.02,GM.steel,0,.05,z); /* butt pad, spacer, cheek piece */
+   for(const f of [-.33,-.22,.06,.2,.29])for(const sx of [-1,1])knob(g,.005,.002,GM.steel,sx*.0276,f<0?.02:.006,-f,true);for(let f=.1;f<.36;f+=.045)bx(g,.056,.008,.026,GM.dark,0,.013,-f);bx(g,.0555,.0015,.36,GM.dark,0,-.012,-.2);for(const sx of [-1,1])knob(g,.006,.0015,GM.dark,sx*.0276,-.02,-.36,true);
    tube(g,.021,.25,GM.slide,0,.05,-.035);bx(g,.013,.012,.062,GM.dark,.0165,.058,-.05);tube(g,.016,.032,GM.steel,0,.05,.105);                           /* action, port, bolt shroud */
    const bolt=new T.Group();g.add(bolt);u.bolt=bolt;part(bolt,new T.CylinderGeometry(.0055,.0055,.055,10),GM.steel,.036,.04,.08,0,0,1.1);part(bolt,new T.SphereGeometry(.014,16,12),GM.poly,.062,.027,.08);tube(bolt,.0125,.05,GM.steel,0,.05,.082);
    profH(g,[[0,-.03],[.076,-.028],[.076,-.036],[.07,-.064],[.01,-.066],[0,-.05]],[[[.008,-.04],[.066,-.038],[.062,-.057],[.013,-.058]]],.012,GM.alu,.002);prof(g,[[.03,-.036],[.036,-.036],[.034,-.046],[.038,-.053],[.034,-.054],[.029,-.046]],.006,GM.steel,.001);
-   u.mag=magPart(c.mag,.03,-.03,.082,.15,.06,0,0);g.add(u.mag);tube(g,.016,.1,GM.slide,0,.05,-.21);part(g,new T.CylinderGeometry(.0115,.0145,.42,20),GM.slide,0,.05,-.47,-Math.PI/2);tube(g,.006,.03,GM.steel,0,.002,-.33);
+   u.mag=magPart(c.mag,.03,-.03,.082,.15,.06,0,0);g.add(u.mag);tube(g,.016,.1,GM.slide,0,.05,-.21);part(g,new T.CylinderGeometry(.0115,.0145,.42,20),GM.slide,0,.05,-.47,-Math.PI/2);tube(g,.0075,.024,GM.steel,0,-.004,-.392);tube(g,.0045,.026,GM.dark,0,-.004,-.393);
    muzzleY=.05;muzzleF=muzzlePart(g,c.muzzle,.05,.68);gripPart(g,c.grip,-.014,.28);rail(g,.071,-.08,.16,GM.alu);if(c.sight==='iron')bx(g,.012,.03,.014,GM.slide,0,.066,-.66);
    sightY=sightPart(g,c.sight,.079,c.sight==='iron'?0:.04,-.06,.66);u.right=[0,-.062,.095];u.left=[0,.006,-.2];u.leftR=.03;eye=.23}
+ if(id==='pump'){/* Mossberg 590 pattern: synthetic stock with a ventilated pad, tang safety, ribbed forend on twin action bars, full-length magazine tube, bead sight */
+   const metal=c.finish==='chrome'?M.chrome:GM.slide,furn=body,tl=c.mag==='extended'?.5:.44,by=.047,ty=.014;
+   prof(g,[[-.1,-.014],[.132,-.014],[.137,-.006],[.137,.056],[.13,.065],[-.07,.065],[-.1,.05]],.04,metal,.008);                                           /* receiver */
+   bx(g,.002,.021,.072,GM.dark,.0204,.036,-.03);bx(g,.0015,.017,.05,GM.steel,.0202,.036,-.02);bx(g,.03,.004,.07,GM.steel,0,-.0145,-.045);                     /* ejection port, bolt, shell elevator */
+   bx(g,.011,.004,.016,GM.steel,0,.0665,.078);for(let k=0;k<4;k++)bx(g,.0115,.0012,.0016,GM.dark,0,.069,.072+k*.004);part(g,new T.CircleGeometry(.0022,10),glow(0xd02a1c),0,.0669,.064,-Math.PI/2); /* tang safety */
+   for(const[f,y]of [[-.03,.02],[.06,.004],[.1,.03]])knob(g,.0035,.0408,GM.steel,0,y,-f,true);
+   profH(g,[[-.098,-.014],[.03,-.014],[.024,-.03],[.01,-.05],[-.06,-.052],[-.085,-.04]],[[[-.07,-.02],[.014,-.02],[.004,-.043],[-.058,-.045]]],.02,GM.poly,.003);            /* trigger guard */
+   prof(g,[[-.03,-.02],[-.024,-.02],[-.026,-.03],[-.021,-.04],[-.026,-.041],[-.032,-.03]],.006,GM.steel,.001);bx(g,.004,.008,.012,GM.steel,-.0115,-.047,.075);          /* trigger, action release */
+   profH(g,[[-.098,.05],[-.14,.036],[-.2,.03],[-.405,.02],[-.405,-.108],[-.375,-.112],[-.21,-.058],[-.172,-.082],[-.128,-.074],[-.098,-.014]],[],.04,furn,.013);             /* stock: straight comb, pistol-grip wrist */
+   for(const sx of [-1,1])for(let k=0;k<6;k++)bx(g,.0012,.03,.0022,GM.dark,sx*.0196,-.045-k*.001,.135+k*.007,.5);                                                 /* grip chequering */
+   bx(g,.041,.13,.006,GM.poly,0,-.045,.408,.035);bx(g,.042,.132,.026,M.rubber,0,-.045,.424,.035);for(const y of [-.085,-.045,-.005])bx(g,.0435,.014,.01,GM.dark,0,y,.424,.035);   /* spacer, ventilated recoil pad */
+   knob(g,.004,.012,GM.steel,0,-.094,.33);part(g,new T.TorusGeometry(.008,.0016,6,14),GM.steel,0,-.106,.33,0,Math.PI/2);                                         /* rear sling stud */
+   tube(g,.0122,.52,metal,0,by,-.39);tube(g,.0135,.02,metal,0,by,-.14);tube(g,.0095,.004,GM.dark,0,by,-.6505);                                                 /* barrel */
+   tube(g,.0138,tl,metal,0,ty,-.13-tl/2);tube(g,.0162,.024,GM.steel,0,ty,-.13-tl-.008);for(let k=0;k<10;k++)bx(g,.0025,.033,.02,GM.steel,0,ty,-.13-tl-.008,0,0,k*.314);
+   knob(g,.0035,.012,GM.steel,0,ty-.02,-.13-tl-.008);part(g,new T.TorusGeometry(.008,.0016,6,14),GM.steel,0,ty-.033,-.13-tl-.008,0,Math.PI/2);                    /* magazine cap and front swivel */
+   bx(g,.012,.04,.012,metal,0,(by+ty)/2,-.13-tl+.03);tube(g,.0142,.012,metal,0,by,-.13-tl+.03);                                                                 /* barrel lug */
+   const pm=new T.Group();g.add(pm);u.pump=pm;{const pts=[[.016,.212],[.026,.212],[.029,.219]];for(let i=0;i<13;i++){const f=.225+i*.0125;pts.push([.0295,f],[.0295,f+.008],[.0268,f+.0095],[.0268,f+.0115])}pts.push([.0285,.39],[.025,.397],[.016,.397]);
+     const fe=lathe(pm,pts,furn,0,ty+.006,0,22);fe.scale.set(.95,1.12,1);for(const sx of [-1,1])bx(pm,.003,.009,.115,GM.steel,sx*.0165,ty+.004,-.172)}                 /* ribbed forend, action bars */
+   gripPart(pm,c.grip,-.02,.3);muzzleY=by;muzzleF=muzzlePart(g,c.muzzle,by,.65);
+   if(c.sight==='iron'){part(g,new T.SphereGeometry(.0032,10,8),GM.brass,0,by+.0142,-.64);knob(g,.0016,.004,GM.brass,0,by+.0125,-.64);sightY=by+.0165}
+   else{rail(g,.066,-.05,.1,GM.alu);sightY=sightPart(g,c.sight,.076,.02,-.05,.63)}
+   u.mag=new T.Group();g.add(u.mag);u.right=[0,-.05,.125];u.left=[0,ty+.006,-.3];u.leftR=.03;u.leftParent=pm;eye=.22}
  u.muzzle=V3(0,muzzleY,-muzzleF-.02);u.sightY=sightY;u.eye=eye;applyFinish(g,c.finish);g.userData=u;g.traverse(o=>{if(o.isMesh&&!o.userData.beam)o.castShadow=false});return g}
 /* guns in other people's hands, on the ground and on display are baked down to a handful of meshes */
 buildGun=function(id,c){const g=buildGunFull(id,c);mergeGroup(g,o=>o.userData.beam);return g};

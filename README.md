@@ -28,6 +28,10 @@ SLNO 99.1 plays your own music. Put audio files in the `music` folder (see `musi
 
 ## Leaderboard
 
-Hostage-rescue times are saved in your browser. To share one board between players, host any small endpoint that accepts `POST {map,name,t}` and answers `GET ?map=` with a JSON list, and paste its address in the Leaderboard panel.
+Hostage-rescue times (to the millisecond) go to one shared world board, kept in a free public text store (textdb.dev), and are also saved in your browser. The board is open, so treat it as a friendly scoreboard rather than a tamper-proof one. To run your own, host any small endpoint that accepts `POST {map,name,t}` and answers `GET ?map=` with a JSON list, and paste its address in the Leaderboard panel.
 
-https://crreeeperr.github.io/port-solano/Port%20Solano%202.html
+## Sounds
+
+Gunshots, footsteps, impacts, rain, the fountain, birdsong and more are real recordings under CC0, public-domain or CC BY-SA licences. Sources and attribution are in `sounds/CREDITS.txt`.
+
+Play it here: https://crreeeperr.github.io/port-solano/Port%20Solano%202.html

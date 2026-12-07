@@ -39,7 +39,7 @@ function flush(dirty){for(const m of dirty)m.geometry.attributes.position.needsU
 function breakGlass(b,quiet){const pc=b.pc;if(!pc||pc.gone)return;const c=V3((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2),d=new Set(),thinX=b.x1-b.x0<b.z1-b.z0;
   for(let i=0;i<14;i++){const p=V3(rnd(b.x0,b.x1),rnd(b.y0,b.y1),rnd(b.z0,b.z1)),m=new T.Mesh(FX.quad,M.glass);m.position.copy(p);m.scale.set(rnd(.06,.22),rnd(.06,.22),1);m.rotation.set(rnd(0,3),rnd(0,3),rnd(0,3));W.scene.add(m);debris(m,V3(thinX?rnd(-2.5,2.5):rnd(-.6,.6),rnd(-.5,1.5),thinX?rnd(-.6,.6):rnd(-2.5,2.5)),V3(rnd(-9,9),rnd(-9,9),rnd(-9,9)),6,.01)}
   pc.gone=true;pc.mesh.geometry.attributes.position.array.fill(0,pc.at*3,(pc.at+pc.n)*3);b.dead=true;d.add(pc.mesh);flush(d);
-  if(!quiet){const v=clamp(9/(3+c.distanceTo(P.pos)),.05,.8),pan=panOf(c);A.hiss({f:5200,type:'highpass',dur:.28,gain:v,pan});for(let i=0;i<7;i++)A.click(.03+i*.045+rnd(0,.03),rnd(3200,7200),v*.35)}}
+  if(!quiet){const v=clamp(9/(3+c.distanceTo(P.pos)),.05,.8),pan=panOf(c);A.glass(v,pan)}}
 function collapse(bl,dirty,from){if(bl.down)return;bl.down=true;for(const b of bl.boxes)if(b.pc&&!b.pc.gone)breakPiece(b.pc,from,dirty,Math.random()<.25);
   const x0=bl.x-bl.wd/2-1.2,x1=bl.x+bl.wd/2+1.2,z0=bl.z-bl.dp/2-1.2,z1=bl.z+bl.dp/2+1.2;
   for(let gx=Math.floor(x0/10);gx<=Math.floor(x1/10);gx++)for(let gz=Math.floor(z0/10);gz<=Math.floor(z1/10);gz++){const l=W.lh.get(gx*4096+gz);if(l)for(const pc of l)if(!pc.gone&&!pc.G&&pc.x>x0&&pc.x<x1&&pc.z>z0&&pc.z<z1&&pc.y>.3)breakPiece(pc,from,dirty,false)}
@@ -125,7 +125,7 @@ function makeLake(w,x,z,r){const prof=[[0,-3.5],[.5,-3.05],[.8,-1.55],[.93,-.45]
          const nx=P.pos.x+P.vx*dt,nz=P.pos.z+P.vz*dt;if(!W.blocked(nx,P.pos.z,Math.max(0,P.pos.y),1.2,.34))P.pos.x=nx;else P.vx=0;if(!W.blocked(P.pos.x,nz,Math.max(0,P.pos.y),1.2,.34))P.pos.z=nz;else P.vz=0;
          const b2=L.bed(Math.hypot(P.pos.x-L.x,P.pos.z-L.z));P.pos.y=clamp(P.pos.y+P.vy*dt,b2,Math.max(b2,fl));P.onGround=false;P.speed=Math.hypot(P.vx,P.vz);P.crouch=Math.max(0,P.crouch-dt*6);
          P.strokeT=(P.strokeT||0)-dt*(P.speed>.5?1:.3);if(P.strokeT<=0){P.strokeT=.75;A.hiss({f:under?320:900,to:under?180:420,dur:.38,gain:under?.1:.16,attack:.1})}VM.bob+=dt*2}
-       /* wading and breaking the surface */const inW=P.pos.y<L.y-.25;if(inW!==P.wet){P.wet=inW;if(Math.abs(P.vy)>1.5||P.speed>2){A.hiss({f:1400,to:500,dur:.5,gain:.45,attack:.01});for(let i=0;i<12;i++)particle(V3(P.pos.x+rnd(-.4,.4),L.y+.05,P.pos.z+rnd(-.4,.4)),V3(rnd(-1.5,1.5),rnd(1.5,4),rnd(-1.5,1.5)),{color:0xdff4f6,s:rnd(.05,.14),life:rnd(.4,.8),op:.8})}}
+       /* wading and breaking the surface */const inW=P.pos.y<L.y-.25;if(inW!==P.wet){P.wet=inW;if(Math.abs(P.vy)>1.5||P.speed>2){A.splash(.45);for(let i=0;i<12;i++)particle(V3(P.pos.x+rnd(-.4,.4),L.y+.05,P.pos.z+rnd(-.4,.4)),V3(rnd(-1.5,1.5),rnd(1.5,4),rnd(-1.5,1.5)),{color:0xdff4f6,s:rnd(.05,.14),life:rnd(.4,.8),op:.8})}}
        if(!sw&&inW){P.vx*=1-dt*4;P.vz*=1-dt*4}}else P.wet=false}
    P.swim=sw;if(!sw)_mv(dt);
    const eye=P.pos.y+1.65-P.crouch*.6,sub=!!L&&P.wet&&eye<L.y&&Math.hypot(P.pos.x-L.x,P.pos.z-L.z)<L.r;P.under=sub;
