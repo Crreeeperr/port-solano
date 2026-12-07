@@ -68,7 +68,7 @@ h1,h2,h3{font-family:var(--head);margin:0;text-transform:uppercase;letter-spacin
   </div>
   <div id="menu">
     <h1>Port<span>Solano</span></h1>
-    <p>A first-person crime story set in a sun-baked coastal city, plus a sandbox with five maps, four firearms and a gunsmith bench. Made for keyboard and mouse. Headphones recommended.</p>
+    <p>A first-person crime story set in a sun-baked coastal city, plus a sandbox with six maps, fifteen firearms and a gunsmith bench, hostage rescue and online 1v1. Made for keyboard and mouse. Headphones recommended.</p>
     <div class="row"><button class="big on" id="bStory">New story</button><button class="big" id="bCont" hidden>Continue story</button><button class="big" id="bSettings">Settings</button></div>
     <h3>Sandbox: pick a map</h3>
     <div class="row" id="maps"></div>
@@ -946,7 +946,7 @@ async function startStory(fromSave){resetRun();G.mode='story';let sv=fromSave?st
 
 /* ---------- sandbox ---------- */
 function startSandbox(name){resetRun();G.mode='sandbox';G.mapName=name;P.inv={};P.order=[];P.hp=100;P.armor=100;enterGame();loadWorld(name,false);equip(null);
-  const z=P.pos.z-4,x=P.pos.x,gl=Object.keys(GUNS);gl.forEach((id,i)=>{const px=x-(gl.length-1)*.55+i*1.1;addProp('barrier',px,z-.0,0);removeProp(W.props[W.props.length-1]);addPickup('gun',px,z,id)});
+  const z=P.pos.z-4,x=P.pos.x,gl=Object.keys(GUNS);gunTable(x,z,gl);
   [[-2.5,-6],[0,-7],[2.5,-6]].forEach(([a,b],i)=>addHuman({kind:'dummy',patrol:false},x+a,z+b,0));
   objective('Sandbox · '+name[0].toUpperCase()+name.slice(1),'E picks up a gun. Q spawns things. C customizes.');banner('Sandbox',1.6)}
 const SPAWNS=[['Firearms',[['Glock 17','gun','glock'],['M4A1','gun','m4'],['Pump shotgun','gun','pump'],['AWP','gun','awp']]],['Targets and people',[['Test dummy','dummy'],['Moving dummy','mover'],['Dummy row ×5','row'],['Hostile gunman','foe'],['Civilian','ped'],['Bullseye','prop','target']]],['Objects',[['Wood crate','prop','crate'],['Explosive barrel','prop','barrel'],['Barrier','prop','barrier'],['Sofa','prop','sofa'],['Traffic cone','prop','cone'],['Car','car'],['Police car','police'],['Ammo box','pick','ammo'],['Medkit','pick','med']]]];
@@ -1284,6 +1284,7 @@ window.__game={G,P,nextLine,get W(){return W},startSandbox,startStory,giveGun,eq
 <script src="ps-snd.js"></script>
 <script src="ps-gulag.js"></script>
 <script src="ps-fx.js"></script>
+<script src="ps-more.js"></script>
 <script>
 
 </script>
