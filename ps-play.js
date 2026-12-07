@@ -45,16 +45,16 @@ function meleeHit(){const o=P.eye(),f=camera.getWorldDirection(V3()),gun=!!P.cur
 
 /* ---------- hitting something solid at bunny-hop speeds ---------- */
 function splatter(dir){if(G.dead)return;const p=P.pos.clone();G.dead=true;P.hp=0;P.vx=P.vz=0;
-  const h=addHuman({kind:'ped',shirt:'#23262b',pants:'#23262e',sleeves:true},p.x-dir.x*.5,p.z-dir.z*.5,P.yaw+Math.PI,p.y);h.noCrime=true;h.damage(9999,dir.clone().negate());
+  const h=addHuman({kind:'ped',shirt:'#23262b',pants:'#23262e',sleeves:true},p.x-dir.x*.5,p.z-dir.z*.5,P.yaw+Math.PI,p.y);h.noCrime=true;h.mute=true;h.damage(9999,dir.clone().negate());
   if(FX.gore){for(const n of ['head','armL','armR','legL','legR','foreL','foreR','shinL','shinR']){const d=V3(rnd(-1,1)-dir.x*.6,rnd(.3,1.2),rnd(-1,1)-dir.z*.6).normalize();h.sever(n,d)}
     const c=h.chest();gibs(c,34);for(let i=0;i<7;i++)blood(c,V3(rnd(-1,1),rnd(0,1.2),rnd(-1,1)).normalize(),26);
     for(let i=0;i<14;i++){const a=rnd(0,6.3),d=rnd(.3,4.5);decal(V3(c.x+Math.cos(a)*d,W.ground(c.x,c.z,c.y,.1)+.014,c.z+Math.sin(a)*d),V3(0,1,0),pick(FX.bloodDecal),rnd(.3,1.5))}
     for(let i=0;i<10;i++){const d=V3(dir.x+rnd(-.9,.9),rnd(-.6,.9),dir.z+rnd(-.9,.9)).normalize(),r=W.ray(c,d,3.5);if(r&&!r.box.ground)splat(c.clone().addScaledVector(d,r.t),r.n,rnd(.5,1.6))}
     for(let i=0;i<16;i++)particle(c,V3(rnd(-4,4),rnd(0,5),rnd(-4,4)),{color:FX.bloodHex||0x7d0306,s:rnd(.3,.8),grow:1.5,life:rnd(.3,.7),g:2,op:.75})}
-  A.boom&&A.boom(.55);A.splat(1);A.tone({f:70,to:30,dur:.4,gain:.7});G.shake=1.2;G.deathCam={c:p.clone().add(V3(0,.9,0)),a:P.yaw+Math.PI*.75,t:0};die();banner('Splattered',2.8)}
-{const _mv=movePlayer;movePlayer=function(dt){const vx=P.vx,vz=P.vz,s0=Math.hypot(vx,vz);_mv(dt);if(s0>8.33&&!P.car&&!P.swim&&!CH.noclip&&!(CH.god&&G.mode==='sandbox')){const s1=Math.hypot(P.vx,P.vz);if(s0-s1>5.6&&s1<s0*.45)splatter(V3(vx/s0,0,vz/s0))}};
+  A.boom&&A.boom(.55);A.splat(1);A.tone({f:70,to:30,dur:.4,gain:.7});G.shake=1.2;G.deathCam={c:V3(p.x-dir.x*.9,p.y+.75,p.z-dir.z*.9),a:Math.atan2(-dir.x,-dir.z),t:0};die();banner('Splattered',2.8)}
+{const _mv=movePlayer;movePlayer=function(dt){const vx=P.vx,vz=P.vz,s0=Math.hypot(vx,vz);_mv(dt);if(s0>19.44&&!P.car&&!P.swim&&!CH.noclip&&!(CH.god&&G.mode==='sandbox')){const s1=Math.hypot(P.vx,P.vz);if(s0-s1>9&&s1<s0*.5)splatter(V3(vx/s0,0,vz/s0))}};
  const _cam=updateCamera;updateCamera=function(dt){_cam(dt);if(!P.car&&P.lean)camera.rotation.z-=P.lean*.16;
-   const dc=G.deathCam;if(dc){if(!G.dead){G.deathCam=null;return}dc.t+=dt;const a=dc.a+dc.t*.45,dir=V3(Math.sin(a),.48,Math.cos(a)).normalize(),r=W.ray(dc.c,dir,6.2),len=r?Math.max(1.2,r.t-.3):6.2;camera.position.copy(dc.c).addScaledVector(dir,len);camera.lookAt(dc.c);camera.fov=70;camera.updateProjectionMatrix();follow(camera.position)}};
+   const dc=G.deathCam;if(dc){if(!G.dead){G.deathCam=null;return}dc.t+=dt;/* swing through the open side only, and stop short of anything solid so the body stays in view */const a=dc.a+Math.sin(dc.t*.3)*1.05,dir=V3(Math.sin(a),.5,Math.cos(a)).normalize(),sx=Math.cos(a),sz=-Math.sin(a);let len=5.6;for(const o of [0,-.3,.3]){const d2=V3(dir.x+sx*o*.12,dir.y,dir.z+sz*o*.12).normalize(),r=W.ray(dc.c,d2,len+.5);if(r)len=Math.min(len,r.t-.45)}len=Math.max(.35,len);dc.len=dc.len===undefined?len:len<dc.len?len:lerp(dc.len,len,Math.min(1,dt*3));camera.position.copy(dc.c).addScaledVector(dir,dc.len);camera.lookAt(dc.c);camera.fov=70;camera.updateProjectionMatrix();follow(camera.position)}};
  const _u=update;update=function(dt){_u(dt);leanTick(dt);if(VM.melee>0){VM.melee-=dt;if(!VM.mHit&&1-VM.melee/VM.meleeDur>.3){VM.mHit=true;meleeHit()}}}}
 
 /* =====================================================================================
@@ -128,4 +128,4 @@ Car.prototype.repair=function(){for(const m of this.mesh.children)if(m.userData.
 /* taking a car that somebody is driving puts them on the street; a dead driver is dragged out */
 {const _tc=toggleCar;toggleCar=function(){const c=P.car?null:nearCar(),had=c&&!c.air&&!c.turret&&(c.kind==='traffic'||c.driverDead);_tc();if(!c||P.car!==c||!had)return;
    const side=V3(-Math.cos(c.yaw),0,Math.sin(c.yaw)),p=c.mesh.position,x=p.x+side.x*2.1,z=p.z+side.z*2.1,h=addHuman({kind:'ped',sleeves:Math.random()<.5},x,z,c.yaw);
-   if(c.driverDead){c.driverDead=false;const dr=c.mesh.userData.driver;dr.rotation.x=0;dr.position.set(-.38,0,.12);h.noCrime=true;h.damage(9999,side)}else{h.route=[V3(x+side.x*30,0,z+side.z*30),V3(x,0,z)];h.leg=0;panic(h,'flee',14)}}}
+   if(c.driverDead){c.driverDead=false;const dr=c.mesh.userData.driver;dr.rotation.x=0;dr.position.set(-.38,0,.12);h.noCrime=true;h.mute=true;h.damage(9999,side)}else{h.route=[V3(x+side.x*30,0,z+side.z*30),V3(x,0,z)];h.leg=0;panic(h,'flee',14)}}}

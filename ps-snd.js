@@ -17,11 +17,11 @@ SND.load=function(){if(this.state!=='idle'||!A.ctx)return;this.state='loading';
   if(location.protocol==='file:'){this.file={};for(const k in this.files)this.file[k]=this.files[k].map(f=>{const a=new Audio(this.base+f);a.preload='auto';return a});this.state='done';return}const c=A.ctx,one=(k,f)=>fetch(this.base+f).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>new Promise((res,rej)=>c.decodeAudioData(b,res,rej))).then(b=>{(this.buf[k]||(this.buf[k]=[])).push(b);this.wake(k)}).catch(()=>{this.failed[k]=true;this.wake(k)});
   const keys=Object.keys(this.files);let i=0;const next=()=>{if(i>=keys.length){this.state='done';return}const k=keys[i++];Promise.all(this.files[k].map(f=>one(k,f))).then(next)};next();next();next()};
 SND.has=function(k){return this.file?!!this.file[k]:!!(this.buf[k]&&this.buf[k].length)};
-SND.live=0;SND.mul={rain:9,step_wood:3.2,step_wet:4.5,step_in:3,splash:2.6,m4:1.4,thunder:1.4,fountain:1.6,lock:1.4,step_grass:.55,step_hard:.8,scream:.8};
+SND.live=0;SND.mul={rain:9,step_wood:3.2,step_wet:4.5,step_in:3,splash:2.6,m4:1.4,thunder:1.4,fountain:1.6,lock:1.4,step_grass:.55,step_hard:.8,scream:.6};
 /* one-shot. Returns false when the sample is not there so the caller can fall back to the synth */
-SND.play=function(k,o={}){if(this.file){const fl=this.file[k];if(!fl)return false;if(this.live>14)return true;const a=fl[o.i!==undefined?o.i%fl.length:Math.random()*fl.length|0].cloneNode();a.volume=clamp((o.vol===undefined?1:o.vol)*Math.min(2.5,this.mul[k]||1)*A.vol*.8,0,1);try{a.preservesPitch=false}catch(e){}a.playbackRate=clamp(o.rate||1,.5,2);this.live++;const done=()=>{this.live=Math.max(0,this.live-1)};a.onended=done;a.onerror=done;setTimeout(()=>a.play().catch(done),(o.at||0)*1000);return true}
+SND.play=function(k,o={}){if(this.file){const fl=this.file[k];if(!fl)return false;if(this.live>14)return true;const a=fl[o.i!==undefined?o.i%fl.length:Math.random()*fl.length|0].cloneNode();a.volume=clamp((o.vol===undefined?1:o.vol)*Math.min(2.5,this.mul[k]||1)*A.vol*.8,0,1);try{a.preservesPitch=false}catch(e){}a.playbackRate=clamp(o.rate||1,.5,2);this.live++;const done=()=>{this.live=Math.max(0,this.live-1)};a.onended=done;a.onerror=done;setTimeout(()=>a.play().catch(done),(o.at||0)*1000);if(o.dur)setTimeout(()=>{try{a.pause()}catch(e){}done()},((o.at||0)+o.dur)*1000);return true}
   const l=this.buf[k];if(!l||!l.length||!A.ctx)return false;const c=A.ctx,t=c.currentTime+(o.at||0),s=c.createBufferSource();s.buffer=o.i!==undefined?l[o.i%l.length]:l[Math.random()*l.length|0];s.playbackRate.value=o.rate||1;
-  const g=A.out(o.pan||0,o.wet!==false);g.gain.value=Math.max(0,o.vol===undefined?1:o.vol)*(this.mul[k]||1);let n=s;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;s.connect(f);n=f}n.connect(g);s.start(t);return true};
+  const g=A.out(o.pan||0,o.wet!==false);const gv=Math.max(0,o.vol===undefined?1:o.vol)*(this.mul[k]||1);g.gain.value=gv;if(o.dur){g.gain.setValueAtTime(gv,t+o.dur*.55);g.gain.linearRampToValueAtTime(0,t+o.dur);s.stop(t+o.dur+.03)}let n=s;if(o.lp){const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=o.lp;s.connect(f);n=f}n.connect(g);s.start(t);return true};
 /* one-shot at a place in the world: falls off with distance and pans */
 SND.at=function(p,k,vol=1,o={}){const d=p.distanceTo(P.pos),ref=o.ref||6,v=vol*ref/(ref+d);if(v<.012)return this.has(k);return this.play(k,Object.assign({vol:v,pan:panOf(p),lp:d>45?Math.max(900,9000-d*60):0},o))};
 /* loops: start as soon as the file has decoded, stop with the ambience */
@@ -51,7 +51,7 @@ SND.wake=function(k){this.loops=this.loops.filter(h=>!h.dead);for(const h of thi
  A.crash=function(v,pan=0){if(SND.play('crash',{vol:clamp(v,.1,1.2),pan,rate:rnd(.8,1.05)}))SND.play('glass',{vol:v*.4,pan,at:.05});else{this.impact(true,1,pan);this.hiss({f:900,dur:.4,gain:clamp(v,0,.8),pan})}};
  A.door=function(v=.5){SND.play('door',{vol:v})};
  /* a person screaming where they stand; men a little lower, every scream pitched differently */
- A.scream=function(h,vol=1){const p=h.root?h.root.position:h;if(h._scr&&performance.now()-h._scr<1500)return;h._scr=performance.now();if(!SND.at(p,'scream',vol*1.3,{rate:(h.voiceP||(h.voiceP=rnd(.8,1.3)))*rnd(.92,1.1),ref:9})){const v=clamp(vol*9/(9+p.distanceTo(P.pos)),0,1);this.tone({f:820,to:560,dur:.7,gain:.25*v,type:'sawtooth',attack:.04})}};
+ A.scream=function(h,vol=1){if(h.mute||h.kind==='dummy'||h.kind==='target')return;const p=h.root?h.root.position:h;if(h._scr&&performance.now()-h._scr<2500)return;h._scr=performance.now();if(!SND.at(p,'scream',vol*.5,{rate:(h.voiceP||(h.voiceP=rnd(.8,1.3)))*rnd(.95,1.12),ref:7,dur:rnd(.45,.65)})){const v=clamp(vol*7/(7+p.distanceTo(P.pos)),0,1);this.tone({f:820,to:560,dur:.35,gain:.1*v,type:'sawtooth',attack:.04})}};
  /* ----- ambience ----- */
  const _amb=A.ambience,_stop=A.stopAmb;A.stopAmb=function(){_stop.call(this);for(const h of SND.loops)if(h.amb)h.stop();SND.amb={}};SND.amb={};
  A.ambience=function(name){if(!this.ctx)return;this.ambName=name;
@@ -76,3 +76,20 @@ function sndTick(dt){if(!A.ctx)return;if(SND.file)for(const h of SND.loops)if(h.
   if(SND.fd<34&&!SND.fh&&!SND.failed.fountain)SND.fh=SND.loop('fountain',0,true);
   if(SND.fh){const d=SND.fd,v=d<34?clamp(2.2/(1.6+d)-.06,0,.9):0;SND.fh.set(G.paused?0:v);if(d>60&&SND.fh.g&&SND.fh.g.gain.value<.003){SND.fh.stop();SND.fh=null}}SND.fd=1e9;
   const sk=typeof SKY!=='undefined'?SKY:{},dark=sk.dark||0,a=SND.amb;if(a.crickets)a.crickets.set(dark*(A.ambName==='forest'?.5:.22));if(a.birds)a.birds.set((1-dark)*(A.ambName==='forest'?.55:.1)*(sk.rain>.3?.25:1))}
+
+/* ----- 3D sound -----
+   Anything played at a place in the world goes through a head-related (HRTF) panner, so with
+   headphones you hear it left, right, in front, behind, above or below; on speakers it still
+   pans across the room. The place comes from panOf(), which every positional sound already calls. */
+S.audio3d=S.audio3d===undefined?true:S.audio3d;SDEF.audio3d=true;
+{const au=SPEC.find(t=>t[0]==='Audio');if(au)au[1].splice(3,0,['audio3d','check','3D directional sound (best with headphones)']);
+ const _pan=panOf;SND.src=null;SND.srcT=-1;SND.frame=0;
+ panOf=function(p){SND.src=p;SND.srcT=SND.frame;return _pan(p)||1e-6};
+ const _out=A.out;A.out=function(pan,wet){const c=this.ctx,p=SND.src;if(!S.audio3d||!pan||!p||SND.srcT!==SND.frame||!c.createPanner)return _out.call(this,pan,wet);
+   const g=c.createGain(),n=c.createPanner();n.panningModel='HRTF';n.distanceModel='linear';n.rolloffFactor=0;
+   /* where the sound is, as the listener's head sees it: x right, y up, z behind */
+   const e=camera.position,dx=p.x-e.x,dy=(p.y||0)-e.y+(p.y===undefined?1.2:0),dz=p.z-e.z,q=camera.quaternion,v=V3(dx,dy,dz).applyQuaternion(q.clone().invert()),l=Math.max(.001,v.length()),k=Math.max(1,Math.min(l,30))/l;
+   if(n.positionX){n.positionX.value=v.x*k;n.positionY.value=v.y*k;n.positionZ.value=v.z*k}else n.setPosition(v.x*k,v.y*k,v.z*k);
+   /* HRTF is a little quieter than plain panning, and a touch of low-pass sells "behind you" */
+   const b=c.createGain();b.gain.value=1.35;g.connect(n);n.connect(b);b.connect(this.master);if(wet)b.connect(this.rev);return g};
+ const _tick=tick;tick=function(dt){SND.frame++;SND.src=null;_tick(dt)}}

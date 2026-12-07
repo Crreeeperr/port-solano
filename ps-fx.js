@@ -64,7 +64,7 @@ function blowHead(h,dir){const head=h.parts.head;if(!head||head.userData.gone)re
  HP.update=function(dt){_upd.call(this,dt);if(!FX.gore)return;
    if(this.spurts&&this.spurts.length){const beat=Math.sin(performance.now()/95)>.1;for(let i=this.spurts.length-1;i>=0;i--){const s=this.spurts[i];s.t-=dt;if(s.t<=0||!s.g.parent){this.spurts.splice(i,1);continue}
        if(beat&&Math.random()<dt*46*Math.min(1,s.t/3)){const w=s.g.localToWorld(s.lp.clone()),n=s.n.clone().transformDirection(s.g.matrixWorld);particle(w,n.multiplyScalar(rnd(1.2,3.2)*Math.min(1,s.t/3)).add(V3(rnd(-.2,.2),rnd(.4,1.3),rnd(-.2,.2))),{color:FX.bloodHex||0x7d0306,s:rnd(.03,.055),life:.8,hit:Math.random()<.35})}}}
-   if(this.alive&&this.bleedOut>0){this.bleedOut-=dt;this.scrT-=dt;if(this.scrT<=0){this.scrT=rnd(2.5,4.5);A.scream(this,.7)}if(this.bleedOut<=0)this.damage(999,V3(0,0,1))}
+   if(this.alive&&this.bleedOut>0){this.bleedOut-=dt;this.scrT-=dt;if(this.scrT<=0){this.scrT=rnd(6,11);A.scream(this,.5)}if(this.bleedOut<=0)this.damage(999,V3(0,0,1))}
    /* the wounded leave a trail */if(this.alive&&this.bleed&&this.bleed.length){const p=this.root.position,l=this.trailP||(this.trailP=p.clone());if(Math.hypot(p.x-l.x,p.z-l.z)>.55){l.copy(p);decal(V3(p.x+rnd(-.15,.15),W.ground(p.x,p.z,p.y+.3,.1)+.013,p.z+rnd(-.15,.15)),V3(0,1,0),pick(FX.bloodDecal),rnd(.08,.24))}}}}
 
 /* ----- animals: torn flesh, exposed ribs, legs and heads that come off, and a lot more blood ----- */
@@ -354,7 +354,7 @@ function bbSpawn(w,x,z){BB.held=false;BB.charge=0;BB.hoops=[];BB.score=0;
    const used=new Set(Object.values(CAST));let best=null,bd=45;for(const o of W.humans){if(!o.alive||used.has(o)||o.kind==='dummy'||o.kind==='hostage'||o.jailed)continue;if(o.name&&o.name!==who)continue;let d=o.root.position.distanceTo(P.pos);if(o.name===who)d-=100;else if(o.kind==='ped'&&!o._npc)d+=14;if(d<bd){bd=d;best=o}}
    if(best)CAST[who]=best;return best}
  speak=function(who,text,done){if(!S.voice||!window.speechSynthesis||!S.voiceVol)return false;try{speechSynthesis.cancel();const h=speakerOf(who),d=h?h.root.position.distanceTo(P.pos):0,k=h?fade(d):1,tok=++speakTok;
-     if(h)h.talkT=2+text.length*.07;
+     if(h){h.talkT=2+text.length*.07;h._who=who}
      if(k<.04){/* too far to make out a word */const sub=$('sub');if(sub)sub.innerHTML='<i style="opacity:.6">'+who.replace(/[<>&]/g,'')+' is saying something, but you are too far away to hear it.</i>';return true}
      const v=VOICES[who]||['m',.9,1],u=new SpeechSynthesisUtterance(text.replace(/\$/g,''));u.pitch=v[1];u.rate=v[2];u.volume=clamp(S.voiceVol*k,0,1);const vc=voiceFor(v[0],Math.max(0,Object.keys(VOICES).indexOf(who)));if(vc){u.voice=vc;u.lang=vc.lang}
      u.onend=()=>{if(tok===speakTok&&done)done()};u.onerror=()=>{if(tok===speakTok&&done)done()};speechSynthesis.speak(u);return true}catch(e){return false}};
@@ -382,5 +382,64 @@ function bbSpawn(w,x,z){BB.held=false;BB.charge=0;BB.hoops=[];BB.score=0;
  const rb=document.createElement('button');rb.className='big';rb.id='bRestart';rb.textContent='Restart';rb.hidden=true;const q=$('bQuit');q.parentNode.insertBefore(rb,q);
  rb.onclick=()=>{const map=G.mapName;closePanels();G.paused=false;startRescue(map);lock()};
  const _pa=pause;pause=function(){_pa();rb.hidden=!(G.mode==='rescue'&&RESCUE[G.mapName])}}
+
+/* =====================================================================================
+   14. Gunsmith: more sights, grips, muzzle devices, magazines, stocks, ammunition and finishes
+   ===================================================================================== */
+Object.assign(ATT.sight,{reflex:'Mini reflex (open)',ghost:'Ghost ring sights'});
+Object.assign(ATT.grip,{stubby:'Stubby foregrip',light:'Weapon light'});
+Object.assign(ATT.muzzle,{longsuppressor:'Full-size suppressor'});
+Object.assign(ATT.mag,{dual:'Coupled magazines',saddle:'Side saddle (6 shells)'});
+ATT.stock={standard:'Factory stock',fixed:'A2 fixed stock',pdw:'PDW sliding stock',pistolgrip:'Pistol grip only',wood:'Walnut furniture'};
+ATT.ammo={fmj:'Full metal jacket',hp:'Hollow point',match:'Match grade',subsonic:'Subsonic',buck:'00 buckshot',slug:'Rifled slug',bird:'Birdshot',flechette:'Flechette'};
+const FINS={black:'Factory',tan:'Desert tan',olive:'Olive',arctic:'Arctic white',crimson:'Crimson',navy:'Navy blue',pink:'Hot pink',urban:'Urban grey',woodland:'Woodland camo',chrome:'Chrome mirror',gold:'Gold camo'};
+Object.assign(GUNS.glock.slots,{sight:['iron','reflex','reddot'],grip:['none','laser','light'],muzzle:['none','suppressor','longsuppressor','compensator','brake'],mag:['standard','extended','drum'],ammo:['fmj','hp','match','subsonic']});
+Object.assign(GUNS.m4.slots,{sight:['iron','reflex','reddot','holo','acog','scope'],grip:['none','vertical','stubby','angled','laser','light','bipod'],muzzle:['flashhider','suppressor','longsuppressor','compensator','brake'],mag:['standard','extended','dual','drum'],stock:['standard','fixed','pdw'],ammo:['fmj','hp','match','subsonic']});
+Object.assign(GUNS.pump.slots,{sight:['iron','ghost','reflex','reddot','holo'],grip:['none','laser','light','stubby'],muzzle:['none','suppressor','choke','compensator','brake'],mag:['standard','extended','saddle'],stock:['standard','wood','pistolgrip'],ammo:['buck','slug','bird','flechette']});
+Object.assign(GUNS.awp.slots,{sight:['scope','longscope','acog','holo','reddot','iron'],grip:['none','bipod','laser','light'],muzzle:['brake','suppressor','longsuppressor','compensator'],mag:['standard','extended'],ammo:['fmj','hp','match','subsonic']});
+FREE.stock=['standard'];FREE.ammo=['fmj','buck'];
+Object.assign(PRICE,{reflex:250,ghost:150,scope:900,stubby:200,light:200,longsuppressor:1100,brake:300,dual:350,saddle:250,fixed:300,pdw:450,pistolgrip:200,wood:250,hp:300,match:500,subsonic:300,slug:400,bird:100,flechette:500,arctic:200,crimson:200,navy:200,pink:200,urban:300});
+{const _gs=gunStats;gunStats=function(id,c){const mg=c.mag==='dual'||c.mag==='saddle'?'standard':c.mag,s=_gs(id,Object.assign({},c,{mag:mg}));
+   if(c.sight==='reflex')s.zoom=1.3;if(c.sight==='ghost')s.zoom=1.28;if(!s.zoom)s.zoom=1.25;if(c.sight==='scope'&&id==='m4')s.zoom=6;
+   if(c.grip==='stubby')s.recoil*=.8;if(c.grip==='light')s.light=true;
+   if(c.muzzle==='longsuppressor'){s.quiet=true;s.recoil*=.8;s.dmg*=.9;s.spread*=.9}
+   if(c.mag==='dual')s.reload*=.68;if(c.mag==='saddle'){s.reload*=.72;s.reserve+=12}
+   if(c.stock==='fixed'){s.recoil*=.82;s.spread*=.9}if(c.stock==='pdw'){s.recoil*=1.18;s.hip*=.75}if(c.stock==='pistolgrip'){s.recoil*=1.35;s.hip*=.7;s.spread*=1.1}
+   const a=c.ammo;if(a==='hp'){s.dmg*=1.25;s.range*=.7}if(a==='match'){s.spread*=.55;s.dmg*=1.05}if(a==='subsonic'){s.dmg*=.85;s.recoil*=.75;s.range*=.7;s.flashScale=(s.flashScale||1)*.6}
+   if(a==='slug'){s.pellets=1;s.dmg=135;s.spread*=.16;s.range=150;s.recoil*=1.15}if(a==='bird'){s.pellets=24;s.dmg=6.5;s.spread*=1.5;s.range=40;s.recoil*=.8}if(a==='flechette'){s.pellets=14;s.dmg=11;s.spread*=.7;s.range=110}
+   return s};
+ /* solid-colour and camo finishes recolour the furniture and leave the steel alone */
+ const _af=applyFinish,FM={};applyFinish=function(g,f){const col={arctic:['#e9ecef',.55,.1],crimson:['#8e1420',.45,.25],navy:['#1b2f55',.45,.25],pink:['#e2408c',.45,.2],urban:['#7b8087',.6,.15]}[f];if(!col)return _af(g,f);
+   let m=FM[f];if(!m){m=FM[f]=flat(col[0],col[1],col[2]);if(f==='urban'){const cv=canvas(128),x=cv.getContext('2d');x.fillStyle='#7b8087';x.fillRect(0,0,128,128);for(let i=0;i<46;i++){x.fillStyle=pick(['#4d5258','#a3a8ae','#2f3338','#8d9298']);x.beginPath();x.ellipse(Math.random()*128,Math.random()*128,rnd(6,20),rnd(4,12),rnd(0,3),0,6.3);x.fill()}const t=texOf(cv);t.wrapS=t.wrapT=T.RepeatWrapping;m.map=t;m.color.set(0xffffff)}}
+   const sw=[GM.poly,GM.fde,GM.green,GM.rtf];g.traverse(o=>{if(o.isMesh&&sw.includes(o.material))o.material=m})};
+ openBench=function(){if(!P.cur){toast('Pick up a gun first');return}const e=$('bench'),id=P.cur,w=P.inv[id],def=GUNS[id];e.innerHTML=`<div class="head"><h2>${def.name}</h2><button data-x>Done (C)</button></div>`;
+   const group=(title,slot,keys,names)=>{if(!keys||!keys.length)return;const cur=w.cfg[slot]||keys[0];e.insertAdjacentHTML('beforeend',`<h3>${title}</h3>`);const r=document.createElement('div');r.className='row';for(const k of keys){const b=document.createElement('button'),lk=!unlocked(slot,k);b.textContent=(names[k]||k)+(lk?' 🔒 $'+PRICE[k]:'');if(cur===k)b.className='on';if(lk){b.disabled=true;b.title='Buy at Solano Arms';b.style.opacity=.5}
+       b.onclick=()=>{w.cfg[slot]=k;const s=gunStats(id,w.cfg);if(slot==='mag'||slot==='ammo'){const extra=w.ammo-s.mag;if(extra>0){w.reserve+=extra;w.ammo=s.mag}if(G.mode==='sandbox')w.ammo=s.mag}try{delete GTH.cache[id+JSON.stringify(w.cfg)]}catch(x){}refreshView();A.click(0,1400,.25);A.click(.09,2600,.18);const sc=e.scrollTop;openBench();$('bench').scrollTop=sc};r.appendChild(b)}e.appendChild(r)};
+   group('Sight','sight',def.slots.sight,ATT.sight);group('Underbarrel','grip',def.slots.grip,ATT.grip);group('Muzzle','muzzle',def.slots.muzzle,ATT.muzzle);group('Magazine','mag',def.slots.mag,ATT.mag);group('Stock and furniture','stock',def.slots.stock,ATT.stock);group('Ammunition','ammo',def.slots.ammo,ATT.ammo);group('Finish','finish',Object.keys(FINS),FINS);
+   const s=gunStats(id,w.cfg);e.insertAdjacentHTML('beforeend',`<h3>Handling</h3><div style="font-size:13px;color:var(--dim)">Damage ${Math.round(s.dmg)}${s.pellets>1?' × '+s.pellets:''} · Capacity ${s.mag} · Recoil ${Math.round(s.recoil*1000)} · Spread ${Math.round(s.spread*1000)} · Range ${Math.round(s.range)} m · Reload ${s.reload.toFixed(1)} s · Zoom ${s.zoom}×${s.quiet?' · Suppressed':''}</div>`);
+   e.querySelector('[data-x]').onclick=()=>{closePanels();lock()};e.hidden=false;G.panel='bench';G.mouse.l=G.mouse.r=false;unlock()};
+ /* the gun shop sells the new parts too */
+ const _shop=openGunShop;openGunShop=function(tab=0){_shop(tab);if(tab<2)return;const g=$('shop').querySelector('.shopgrid');if(!g)return;const add=(sl,k,nm,label)=>{if(FREE[sl]&&FREE[sl].includes(k))return;const own=G.unl[sl+':'+k];item(g,nm,label,own?null:PRICE[k],()=>{if(!own&&spend(PRICE[k])){G.unl[sl+':'+k]=1;toast(nm+' unlocked. Press C to fit it.');saveProgress()}openGunShop(tab)},!!own);if(own)g.lastChild.querySelector('small').textContent='Unlocked'};
+   if(tab===2)for(const sl of ['stock','ammo']){const keys=new Set();for(const id in GUNS)for(const k of GUNS[id].slots[sl]||[])keys.add(k);for(const k of keys)add(sl,k,ATT[sl][k],sl==='ammo'?'Ammunition':'Stock')}
+   else for(const k of ['arctic','crimson','navy','pink','urban'])add('finish',k,FINS[k],'Finish')};
+ /* a weapon light throws a much stronger beam than the pocket torch */
+ const _cam=updateCamera;updateCamera=function(dt){_cam(dt);if(G.torch&&!P.car&&P.cur&&P.inv[P.cur]&&P.inv[P.cur].cfg.grip==='light'&&typeof torch!=='undefined')torch.intensity=4.2}}
+
+/* =====================================================================================
+   15. Speed read-out while bunny hopping, and a marker for whoever is talking
+   ===================================================================================== */
+{const st=document.createElement('style');st.textContent='#spd{position:absolute;left:50%;bottom:9vmin;transform:translateX(-50%);font:800 4.2vmin "Barlow Condensed","Oswald",system-ui,sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 2px 10px #000;z-index:5;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}#spd small{display:block;font:600 1.5vmin system-ui,sans-serif;letter-spacing:.12em;opacity:.75}#spd i{display:block;width:22vmin;height:.6vmin;background:rgba(255,255,255,.2);border-radius:1vmin;margin:.6vmin auto 0;overflow:hidden}#spd i b{display:block;height:100%;background:#fff}#spk{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-100%);font:700 1.9vmin system-ui,sans-serif;color:#fff;background:rgba(10,12,16,.78);border:1px solid rgba(255,255,255,.35);border-radius:1.2vmin;padding:.5vmin 1.2vmin;white-space:nowrap;display:none;text-shadow:0 1px 3px #000}';document.head.appendChild(st);
+ const sp=document.createElement('div');sp.id='spd';$('game').appendChild(sp);const sk=document.createElement('div');sk.id='spk';$('game').appendChild(sk);
+ let show=0,airT=0,sm=0;const KILL=70;
+ const _tick=tick;tick=function(dt){_tick(dt);if(G.mode==='menu'||!W){sp.style.opacity=0;sk.style.display='none';return}
+   /* speed: shown once you are moving faster than a sprint on foot (in other words, hopping) */
+   const v=Math.hypot(P.vx||0,P.vz||0)*3.6;sm=lerp(sm,v,Math.min(1,dt*10));const hop=!P.car&&!G.dead&&!P.swim&&v>27;show=hop?1.2:show-dt;
+   if(show>0&&!P.car&&!G.paused){const k=clamp(sm/KILL,0,1),c=sm>=KILL?'#ff4b3e':sm>=KILL*.8?'#ffb04a':'#fff';sp.style.opacity=1;sp.style.color=c;sp.innerHTML=Math.round(sm)+' <span style="font-size:.5em">km/h</span><i><b style="width:'+k*100+'%;background:'+c+'"></b></i><small>'+(sm>=KILL?'HITTING A WALL NOW IS FATAL':'FATAL AT '+KILL+' KM/H')+'</small>'}else sp.style.opacity=0;
+   /* who is talking: a tag over their head, or an arrow at the screen edge when they are off screen */
+   let h=null,best=0;for(const o of W.humans)if(o.alive&&o.talkT>0&&o.talkT>best){best=o.talkT;h=o}
+   if(!h||G.paused){sk.style.display='none';return}const p=h.root.position,wp=V3(p.x,p.y+2.05,p.z),d=p.distanceTo(P.pos),q=wp.clone().project(camera),w=innerWidth,hh=innerHeight,behind=q.z>1;
+   let x=(q.x*.5+.5)*w,y=(-q.y*.5+.5)*hh,tag='🗨 '+(h._who||'')+' '+Math.round(d)+' m';
+   if(behind||x<40||x>w-40||y<40||y>hh-40){/* off screen: pin to the edge on the side they are on */const dx=p.x-P.pos.x,dz=p.z-P.pos.z,a=Math.atan2(dx,-dz)+P.yaw,s=Math.sin(a),cs=Math.cos(a);tag=(s<-.3?'◀ ':'')+(cs<-.5&&Math.abs(s)<=.3?'▼ behind you · ':'')+tag+(s>.3?' ▶':'');x=clamp(w/2+s*w*.42,90,w-90);y=cs<-.5?hh*.8:hh*.45}
+   sk.style.display='block';sk.style.left=x+'px';sk.style.top=y+'px';sk.textContent=tag}}
 
 init();
