@@ -430,7 +430,7 @@ Object.assign(PRICE,{reflex:250,ghost:150,scope:900,stubby:200,light:200,longsup
    ===================================================================================== */
 {const st=document.createElement('style');st.textContent='#spd{position:absolute;left:50%;bottom:9vmin;transform:translateX(-50%);font:800 4.2vmin "Barlow Condensed","Oswald",system-ui,sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 2px 10px #000;z-index:5;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center}#spd small{display:block;font:600 1.5vmin system-ui,sans-serif;letter-spacing:.12em;opacity:.75}#spd i{display:block;width:22vmin;height:.6vmin;background:rgba(255,255,255,.2);border-radius:1vmin;margin:.6vmin auto 0;overflow:hidden}#spd i b{display:block;height:100%;background:#fff}#spk{position:absolute;z-index:6;pointer-events:none;transform:translate(-50%,-100%);font:700 1.9vmin system-ui,sans-serif;color:#fff;background:rgba(10,12,16,.78);border:1px solid rgba(255,255,255,.35);border-radius:1.2vmin;padding:.5vmin 1.2vmin;white-space:nowrap;display:none;text-shadow:0 1px 3px #000}';document.head.appendChild(st);
  const sp=document.createElement('div');sp.id='spd';$('game').appendChild(sp);const sk=document.createElement('div');sk.id='spk';$('game').appendChild(sk);
- let show=0,airT=0,sm=0;const KILL=70;
+ let show=0,airT=0,sm=0;const KILL=130;
  const _tick=tick;tick=function(dt){_tick(dt);if(G.mode==='menu'||!W){sp.style.opacity=0;sk.style.display='none';return}
    /* speed: shown once you are moving faster than a sprint on foot (in other words, hopping) */
    const v=Math.hypot(P.vx||0,P.vz||0)*3.6;sm=lerp(sm,v,Math.min(1,dt*10));const hop=!P.car&&!G.dead&&!P.swim&&v>27;show=hop?1.2:show-dt;

@@ -194,8 +194,9 @@ movePlayer=function(dt){const k=G.keys,f=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.Arro
   if(P.onGround){if(k.Space&&!G.panel&&!downed){P.vy=5.1;P.onGround=false;A.hiss({f:500,dur:.12,gain:.12})}       /* jumping on the landing frame skips friction: bhop */
     else{const s=Math.hypot(P.vx,P.vz);if(s>0){const ns=Math.max(0,s-Math.max(s,2.2)*(downed?2.5:9)*dt)/s;P.vx*=ns;P.vz*=ns}}}
   if(wish){if(P.onGround)add(wish,12,1e9);else add(wish,70,.8)}                                                      /* tiny air cap + big air accel = strafe gains */
-  const hs=Math.hypot(P.vx,P.vz);if(hs>32){P.vx*=32/hs;P.vz*=32/hs}
-  const nx=P.pos.x+P.vx*dt;if(!W.blocked(nx,P.pos.z,P.pos.y,h,.34))P.pos.x=nx;else P.vx=0;const nz=P.pos.z+P.vz*dt;if(!W.blocked(P.pos.x,nz,P.pos.y,h,.34))P.pos.z=nz;else P.vz=0;
+  const hs=Math.hypot(P.vx,P.vz);if(hs>55.56){P.vx*=55.56/hs;P.vz*=55.56/hs}                                        /* 200 km/h */
+  /* at these speeds one frame can cover a metre, so the move is taken in short steps and never skips through a thin wall */
+  for(let n=Math.max(1,Math.ceil(hs*dt/.3)),i=0,st=dt/n;i<n;i++){const nx=P.pos.x+P.vx*st;if(!W.blocked(nx,P.pos.z,P.pos.y,h,.34))P.pos.x=nx;else P.vx=0;const nz=P.pos.z+P.vz*st;if(!W.blocked(P.pos.x,nz,P.pos.y,h,.34))P.pos.z=nz;else P.vz=0;if(!P.vx&&!P.vz)break}
   P.pos.x=clamp(P.pos.x,-W.bound,W.bound);P.pos.z=clamp(P.pos.z,-W.bound,W.bound);
   P.vy-=15*dt;P.pos.y+=P.vy*dt;if(P.pos.y<=gy){if(P.vy<-5){A.step(surfaceAt(),true);G.shake=Math.max(G.shake,.08)}if(P.vy<-13)hurtPlayer((-P.vy-13)*9);P.pos.y=P.onGround&&gy>P.pos.y?lerp(P.pos.y,gy,.5):gy;P.vy=0;P.onGround=true}else if(P.pos.y>gy+.08)P.onGround=false;
   P.speed=Math.hypot(P.vx,P.vz);if(P.speed<.3)P.speed=0;
