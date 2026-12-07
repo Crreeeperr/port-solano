@@ -29,3 +29,5 @@ SLNO 99.1 plays your own music. Put audio files in the `music` folder (see `musi
 ## Leaderboard
 
 Hostage-rescue times are saved in your browser. To share one board between players, host any small endpoint that accepts `POST {map,name,t}` and answers `GET ?map=` with a JSON list, and paste its address in the Leaderboard panel.
+
+https://crreeeperr.github.io/port-solano/Port%20Solano%202.html
