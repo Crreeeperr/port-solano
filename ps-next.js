@@ -406,10 +406,11 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
  const STK_TINT=[[/Slate.*Yellow/,'#f2c230'],[/Slate.*Blue/,'#3f78c0'],[/Slate.*Green/,'#4f9a62'],[/Slate_01_Black/,'#3a3a3c'],[/Pipes_01_Red/,'#d23a30'],[/Frames_01_Dark|Base_01_Black/,'#5a5a5a']],STK_DECAL=/arrow|orange|line_|mark_|catmat|^sign|Decal|Tire_Marks|White_Mat|Ground_Trash/,STK_FLAT=/^(arrow|asign|bsign|line|mark|catgraf|logo|logo2|white|white1|tires|grounddecal)$/;
  function stkRealMat(m,tl){const n=m.n,o={roughness:.82,metalness:/Metal|Frames|Fence|Pipe|Barrel|Gastanker|ForkLift|Stair|Railing|Aircond|KA47|Rack/.test(n)?.45:0};
    if(m.t){const tx=tl.load('stockpile/tex/'+encodeURIComponent(m.t));tx.encoding=T.sRGBEncoding;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;o.map=tx;for(const[re,c]of STK_TINT)if(re.test(n)){o.color=new T.Color(c).convertSRGBToLinear().multiplyScalar(1.7);break}
-     if(m.a){if(STK_DECAL.test(n)){o.transparent=true;o.depthWrite=false;o.polygonOffset=true;o.polygonOffsetFactor=-2;o.polygonOffsetUnits=-2;o.side=T.DoubleSide;o.alphaTest=.05}else if(/Glass|Bottle/.test(n)){o.transparent=true;o.opacity=.45;o.depthWrite=false}else{o.alphaTest=.4;o.side=T.DoubleSide}}
+     if(m.a){if(STK_DECAL.test(n)){o.transparent=true;o.depthWrite=false;o.polygonOffset=true;o.polygonOffsetFactor=-2;o.polygonOffsetUnits=-2;o.side=T.DoubleSide;o.alphaTest=.05}else if(/Glass|Bottle/.test(n)){/* solid: the texture's alpha is ignored */}else{o.alphaTest=.4}}
      if(/Lamp/.test(n)){o.emissive=new T.Color(0xfff0d0);o.emissiveMap=tx;o.emissiveIntensity=.5}}
-   else if(/Glass/.test(n)){o.color=new T.Color('#9fc4d6').convertSRGBToLinear();o.transparent=true;o.opacity=.28;o.depthWrite=false;o.roughness=.1}
+   else if(/Glass/.test(n)){/* windows are solid tinted panes, so no wall can be looked through */o.color=new T.Color(/Van/.test(n)?'#1c2630':'#5f7f92').convertSRGBToLinear();o.roughness=.18;o.metalness=.55}
    else{let c='#8a8a8a';for(const r of STK_RULE)if(r[0].test(n)){if(typeof r[2]==='string'&&r[2][0]==='#')c=r[2];else c={concrete:'#8f8f8a',asphalt:'#3c3d40',brick:'#8a4a3a'}[r[2]]||c;break}o.color=new T.Color(c).convertSRGBToLinear()}
+   /* many of the map's walls and buildings are one-sided shells: draw both faces so nothing vanishes from behind */o.side=T.DoubleSide;o.shadowSide=T.DoubleSide;
    return new T.MeshStandardMaterial(o)}
  function stkReal(w){const{j,b}=STK.data,tl=new T.TextureLoader(),mats=j.mats.map(m=>stkRealMat(m,tl)),two=mats.map(()=>null),by=j.meshes.map(()=>[[],[]]),M4=new T.Matrix4();
    for(const B of j.inst){const det=B[1]*(B[5]*B[9]-B[6]*B[8])-B[2]*(B[4]*B[9]-B[6]*B[7])+B[3]*(B[4]*B[8]-B[5]*B[7]);by[B[0]][det<0?1:0].push(B)}
