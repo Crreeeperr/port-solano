@@ -16,6 +16,8 @@ Fifteen firearms, including a Glock 18, S&W Model 500, HK 91, Barrett M99, a stu
 
 **1v1 online**: from the main menu, pick an arena (six small purpose-built maps, one in the style of each main map, mirrored so neither side has an edge, with cover throughout and no line of sight between the two spawns), host to get a five-letter code, and have your opponent join with it. First to five rounds. The two browsers connect directly through PeerJS (loaded from unpkg.com when you open a match).
 
+**Search and destroy** (in the same 1v1 online panel, set Mode to Search & destroy): one side attacks and carries the bomb, the other defends. Hold E for three seconds on site A or B to plant; the bomb goes off after 35 seconds unless the defender holds E next to it for five seconds. Rounds last 1:45, a kill ends the round unless the bomb is already down (then the defender still has to defuse), sides swap every two rounds, and it is first to five. Whoever is out waits in a glass box above the middle. It is played on Stockpile, an original indoor warehouse map (crates, pallets, forklifts, two marked sites) made for this game; Stockpile can also be picked as an ordinary duel arena.
+
 **Achievements**: twenty-three of them, listed under Achievements on the main menu. Eight secrets are hidden across the maps; the main menu keeps count.
 
 Voices are the browser's built-in speech voices: every character gets their own fixed combination of voice, pitch and pace. No real person's voice is used or imitated. Mack is you: his lines are never given to a bystander.

@@ -358,4 +358,84 @@ if(typeof ACH!=='undefined'){ACH.push(['surfer','Sea legs','Finish the surf cour
  const _h=hurtPlayer;hurtPlayer=function(d){if(RUNX.on&&W&&W.noFall)return;return _h(d)};
  addEventListener('keydown',e=>{if(e.code==='Backspace'&&W&&W.run&&G.mode!=='menu'&&!G.panel&&!G.paused){runReset(W.run,true);e.preventDefault()}})}
 
+/* =====================================================================================
+   12. Search and destroy, online. One attacker carries a bomb to site A or B, the defender stops the plant
+       or defuses it. No respawns inside a round. Sides swap every two rounds, first to five.
+       The host decides every round result, so both screens always agree.
+   ===================================================================================== */
+const SDM={on:false,n:0,att:'host',phase:'idle',t:0,bomb:null,hold:0,dead:false,parked:false,hudT:0,bar:null,beep:0};
+if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse);
+ MAPS['arena-stockpile']=function(w){seed=733;lighting(w,ARENA.warehouse.light);w.bound=36;const B=(x,y,z,a,b,c,mat,o)=>w.box(x,y,z,a,b,c,mat,o),nc={col:false};
+  const wz=(x,z0,z1,h=4,mat=M.concrete)=>B(x,h/2,(z0+z1)/2,.5,h,z1-z0,mat,{s:3}),wx=(z,x0,x1,h=4,mat=M.concrete)=>B((x0+x1)/2,h/2,z,x1-x0,h,.5,mat,{s:3});
+  w.floor(0,0,69,49,M.concrete,0,4);for(const s of [-1,1]){B(s*34.25,4.5,0,.5,9,49,M.corrugated,{s:3});B(0,4.5,s*24.25,69,9,.5,M.corrugated,{s:3})}
+  /* a warehouse: roof, strip lights, steel columns, pallets of boxes, two forklifts */B(0,9.15,0,69.5,.3,49.5,M.black,{col:false,shadow:false});w.rooms.push({x0:-34,x1:34,z0:-24,z1:24});
+  for(const x of [-27,-9,9,27])for(const z of [-15,0,15]){B(x,8.96,z,3,.06,.5,M.lampCool,nc)}for(const[x,z]of [[-20,-12],[-20,12],[0,0],[20,-14],[20,14],[28,0]])try{lamp(w,x,8.3,z,ARENA.warehouse.lamp,1.5,30)}catch(e){}
+  for(const x of [-34,-17,0,17,34])for(const s of [-1,1])B(x===34||x===-34?x*.985:x,4.5,s*23.8,.3,9,.3,M.steel,nc);
+  const card=[flat('#b08a5a',.9),flat('#a57d4e',.9),flat('#c29a68',.9)],pal=(x,z,n=2,ry=0)=>{B(x,.08,z,1.3,.16,1.1,M.wood,{col:false,ry});for(let k=0;k<n;k++)B(x+srnd(-.04,.04),.16+.36+k*.72,z+srnd(-.04,.04),1.15,.72,.95,pick(card),{col:false,ry});w.collide(x,.16+n*.36,z,1.3,n*.72+.16,1.1)};
+  for(const[x,z,n]of [[-31,-21,3],[-31,-19.6,2],[-31,21,3],[-29.4,21.6,1],[-21,-22,2],[-3,22,3],[3,-22,2],[9,-22.4,3],[10.6,-22.4,2],[31.6,-21.6,3],[31.6,-20,3],[30,-21.8,1],[9,22.4,2],[31.6,21.6,3],[31.8,6.6,2],[31.8,-6.6,2],[23,22.6,1],[-14,-9.2,2],[-14,9.2,2]])pal(x,z,n,srnd(-.08,.08));
+  const fork=(x,z,ry)=>{const c=Math.cos(ry),s=Math.sin(ry),P_=(a,b)=>[x+a*c+b*s,z-a*s+b*c],o={col:false,ry};let q=P_(0,0);B(q[0],.62,q[1],1.1,.7,1.9,M.yellow,o);q=P_(0,-.7);B(q[0],1.02,q[1],1.05,.3,.5,M.black,o);for(const a of [-.48,.48])for(const b of [-.25,.55]){q=P_(a,b);B(q[0],1.55,q[1],.06,1.2,.06,M.black,o)}q=P_(0,.15);B(q[0],2.18,q[1],1.08,.06,.92,M.black,o);
+    for(const a of [-.3,.3]){q=P_(a,1.05);B(q[0],1.3,q[1],.08,2.3,.1,M.steel,o);q=P_(a,1.6);B(q[0],.14,q[1],.12,.05,1,M.steel,o)}for(const a of [-.5,.5])for(const b of [-.6,.6]){q=P_(a,b);w.cyl(q[0],.24,q[1],.24,.24,.2,M.black,{rz:Math.PI/2,ry})}w.collide(x,1.1,z,Math.abs(s)>.7?2.2:1.2,2.2,Math.abs(s)>.7?1.2:2.2,true)};
+  fork(16.5,-8.6,.5);fork(-10.5,12,-1.57);
+  /* the attackers' yard opens onto three lanes */wz(-24,-24,-19);wz(-24,-13,-3);wz(-24,3,13);wz(-24,19,24);
+  for(const s of [-1,1]){/* lane walls with a connector each */wx(s*8,-24,-10);wx(s*8,-6,6);/* the way into each site from its lane */const a=s<0?[-24,-18,-13,-8]:[8,13,18,24];wz(6,a[0],a[1]);wz(6,a[2],a[3]);
+    /* the back room between the sites has a door to each */wx(s*6,6,18);wx(s*6,22,34)}
+  /* middle: a door, and things to hide behind on the way to it */wz(6,-8,-2);wz(6,2,8);B(-16,.55,.6,1.6,1.1,2.6,M.crate||M.wood);B(-4,1,2.6,2,2,2,M.crate||M.wood);B(-1,.55,-3.2,2.4,1.1,.9,M.concrete);B(-20,.55,-4,1.2,1.1,1.2,M.yellow);B(-10,1.3,-.4,2.4,2.6,5.4,M.contB,{s:3});
+  /* north and south lanes */B(-12,1.3,-17.5,6,2.6,2.4,M.contB,{s:3});B(-2,.55,-12,.9,1.1,3,M.concrete);w.cyl(-18,.55,-21,.34,.34,1.1,M.contR,{col:true});w.cyl(-17.2,.55,-21.4,.34,.34,1.1,M.contR,{col:true});
+  B(-8,1.3,17.4,6,2.6,2.4,M.contR,{s:3});B(-17,.55,13,3,1.1,.8,M.concrete);B(1,1,20,2,2,2,M.crate||M.wood);B(1,2.5,20,1.3,1,1.3,M.crate||M.wood);
+  /* site A */B(15.5,1,-20,2,2,2,M.crate||M.wood);B(15.5,2.5,-20,1.3,1,1.3,M.crate||M.wood);B(27,1.3,-12,2.4,2.6,6,M.contB,{s:3});B(12.5,.55,-11,3.4,1.1,.6,M.concrete);B(24,.55,-20.5,1.4,1.1,1.4,M.yellow);B(20,.55,-9,1.6,1.1,1.6,M.crate||M.wood);
+  /* site B */B(26,1,19.5,2,2,2,M.crate||M.wood);B(23.6,.55,19.5,1.4,1.1,1.4,M.crate||M.wood);B(13,1.3,16,2.4,2.6,6,M.contR,{s:3});B(21,.55,9.4,3.6,1.1,.6,M.concrete);B(29,.55,10,1.6,1.1,1.6,M.yellow);B(17.5,.55,21,.9,1.1,2.6,M.concrete);
+  /* the defenders' room, the attackers' yard */B(25,.55,0,1,1.1,3,M.concrete);B(12,1,-3,1.6,2,1.6,M.crate||M.wood);B(12,1,3.4,1.6,2,1.6,M.crate||M.wood);B(-28,.55,-9,2.6,1.1,1,M.concrete);B(-28,.55,9,2.6,1.1,1,M.concrete);
+  /* site markings */const sign=(ch,col)=>{const c=canvas(128),x=c.getContext('2d');x.fillStyle=col;x.fillRect(0,0,128,128);x.fillStyle='#fff';x.font='bold 100px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(ch,64,70);return new T.MeshBasicMaterial({map:texOf(c),toneMapped:false})};
+  for(const[ch,z,col]of [['A',-15,'#b3261e'],['B',15,'#1d4e89']]){const m=sign(ch,col);B(20,4.6,z<0?-23.95:23.95,2,2,.06,m,{col:false,s:2});B(33.95,4.6,z,.06,2,2,m,{col:false,s:2});B(6.3,3.2,z<0?-15.5:15.5,.06,1.2,1.2,m,{col:false,s:1.2});
+    for(const a of [-3.2,3.2]){w.floor(20+a,z,.16,6.6,M.yellow,.02,1);w.floor(20,z+a,6.6,.16,M.yellow,.02,1)}{const fm=sign(ch,'#c8601a');fm.transparent=true;fm.opacity=.85;w.floor(20,z,3,3,fm,.025,3)}}
+  
+  /* a glass box over the middle for whoever is out of the round */B(-9,5.2,0,7,.2,7,M.glass,{});for(const s of [-1,1]){B(-9+s*3.5,6.5,0,.15,2.6,7,M.glass,{});B(-9,6.5,s*3.5,7,2.6,.15,M.glass,{})}for(const a of [-3.4,3.4])for(const b of [-3.4,3.4])B(-9+a,7.1,b,.08,3.8,.08,M.steel,nc);
+  w.snd={sites:{A:{x:20,z:-15},B:{x:20,z:15}},att:{x:-30,z:0,yaw:-Math.PI/2},def:{x:30,z:0,yaw:Math.PI/2},spec:{x:-9,y:5.35,z:0}};
+  w.spawnAt.set(-12.5,0,0);w.later.push(()=>{try{postBuild(w)}catch(e){}})}}
+const sndRole=()=>(SDM.att==='host')===!!DUEL.host?'att':'def';
+function sndBar(k,txt){let e=SDM.bar;if(!e){e=SDM.bar=document.createElement('div');e.style.cssText='position:fixed;left:50%;top:64%;transform:translateX(-50%);width:260px;z-index:6;pointer-events:none;font:600 13px system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 3px #000';e.innerHTML='<div data-t></div><div style="height:8px;margin-top:5px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden"><div data-b style="height:100%;width:0;background:#ffb21e"></div></div>';document.body.appendChild(e)}
+  e.style.display=k>0?'block':'none';if(k>0){e.querySelector('[data-t]').textContent=txt;e.querySelector('[data-b]').style.width=Math.round(clamp(k,0,1)*100)+'%'}}
+function sndBombOff(){const b=SDM.bomb;if(b&&b.m&&b.m.parent)b.m.parent.remove(b.m);SDM.bomb=null}
+function sndPlant(x,z){if(SDM.phase!=='live'||!W.snd)return;SDM.phase='planted';const g=new T.Group(),body=new T.Mesh(new T.BoxGeometry(.34,.12,.24),flat('#23262b',.5,.4)),led=new T.Mesh(new T.BoxGeometry(.05,.03,.05),glow(0xff2a1a));led.position.set(.1,.075,0);for(let i=0;i<3;i++){const s=new T.Mesh(new T.CylinderGeometry(.03,.03,.22,8),flat('#8a2a22',.6));s.rotation.x=Math.PI/2;s.position.set(-.1+i*.07,.08,0);g.add(s)}
+  g.add(body,led);const y=W.ground(x,z,1,.2);g.position.set(x,y+.06,z);W.scene.add(g);SDM.bomb={m:g,led,x,y,z,t:35};SDM.beep=0;try{banner('Bomb planted',1.6);A.tone({f:880,dur:.12,gain:.12,wet:false});A.tone({f:660,dur:.18,gain:.12,at:.14,wet:false})}catch(e){}}
+function sndRound(n,att){SDM.on=true;SDM.n=n;SDM.att=att;SDM.phase='live';SDM.t=105;SDM.hold=0;SDM.dead=false;SDM.parked=false;sndBombOff();sndBar(0);const r=sndRole(),s=W.snd&&W.snd[r];if(!s)return;
+  G.dead=false;P.hp=100;P.vx=P.vz=P.vy=0;place(s.x,s.z,s.yaw,0);duelKit();const av=DUEL.av;if(av){av.down=false;av.root.visible=true}
+  try{banner('Round '+n+' · you '+(r==='att'?'attack':'defend'),2.4);toast(r==='att'?'You carry the bomb. Hold E on site A or B to plant it.':'Stop the plant. If the bomb goes down, hold E next to it to defuse.')}catch(e){}sndHud()}
+function sndHud(){const r=sndRole(),b=SDM.bomb,mm=t=>{t=Math.max(0,Math.ceil(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+  try{objective('Search & destroy · you '+(r==='att'?'attack':'defend'),'You '+DUEL.score[0]+' : '+DUEL.score[1]+' Opponent  ·  '+(SDM.phase==='planted'&&b?'BOMB '+mm(b.t):SDM.phase==='live'?mm(SDM.t):'round over')+(SDM.dead?'  ·  you are out this round':''))}catch(e){}}
+function sndNext(){if(!DUEL.host||!DUEL.on||DUEL.over)return;const n=SDM.n+1,att=((n-1)>>1)%2===0?'host':'join';duelSend({t:'bn',n,att});sndRound(n,att)}
+function sndDecide(w,why){if(!DUEL.host||(SDM.phase!=='live'&&SDM.phase!=='planted'))return;duelSend({t:'br',w,why});sndEnd(w,why)}
+function sndEnd(w,why){if(SDM.phase==='end'||SDM.phase==='idle')return;const b=SDM.bomb;SDM.phase='end';sndBar(0);const won=w===sndRole();DUEL.score[won?0:1]++;
+  if(why==='boom'&&b){try{(typeof rocketBoom==='function'?explode:explode)(V3(b.x,b.y+.3,b.z),1.6)}catch(e){}sndBombOff()}
+  const txt={kill:won?'Opponent eliminated':'You were eliminated',time:'Time ran out',boom:'The bomb went off',defuse:'Bomb defused'}[why]||'';const fin=DUEL.score[won?0:1]>=5;sndHud();
+  if(fin){DUEL.over=true;try{banner((won?'Victory':'Defeat')+' · '+txt,4);if(won&&typeof achieve==='function'){achieve('duel');achieve('snd')}}catch(e){}const run=G.run;setTimeout(()=>{if(run===G.run){duelEnd(true);showMenu()}},4500);return}
+  try{banner((won?'Round won':'Round lost')+' · '+txt,2.6)}catch(e){}const run=G.run;if(DUEL.host)setTimeout(()=>{if(run===G.run&&DUEL.on&&SDM.on&&!DUEL.over)sndNext()},4000)}
+function sndKilled(me){/* host only: who fell, and does that end the round */const victim=me?sndRole():(sndRole()==='att'?'def':'att');if(victim==='def')sndDecide('att','kill');else if(SDM.phase==='live')sndDecide('def','kill')}
+function sndTick(dt){if(!SDM.on||!DUEL.on||!W.snd)return;const r=sndRole(),b=SDM.bomb,live=SDM.phase==='live',pl=SDM.phase==='planted';
+  if(live){SDM.t-=dt;if(SDM.t<=0&&DUEL.host)sndDecide('def','time')}
+  if(pl&&b){b.t-=dt;SDM.beep-=dt;if(SDM.beep<=0){SDM.beep=clamp(b.t/35,.12,1);b.led.visible=!b.led.visible;const d=Math.hypot(b.x-P.pos.x,b.z-P.pos.z);try{A.tone({f:1900,dur:.05,gain:clamp(5/(4+d),.02,.16),wet:false})}catch(e){}}if(b.t<=0&&DUEL.host)sndDecide('att','boom')}
+  /* out of the round: up to the glass box until the next one */if(SDM.dead&&!G.dead&&!SDM.parked){SDM.parked=true;const s=W.snd.spec;P.pos.set(s.x,s.y,s.z);P.vx=P.vz=P.vy=0;P.inv={};P.order=[];equip(null)}
+  const alive=!SDM.dead&&!G.dead&&!G.panel,E=G.keys.KeyE;let k=0,txt='';
+  if(alive&&E&&live&&r==='att'&&P.onGround){let site=null;for(const n in W.snd.sites){const s=W.snd.sites[n];if(Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<3.4)site=n}if(site){SDM.hold+=dt;k=SDM.hold/3;txt='Planting at '+site+'…';if(SDM.hold>=3){const f=V3(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),x=P.pos.x+f.x*.5,z=P.pos.z+f.z*.5;duelSend({t:'bp',x:+x.toFixed(2),z:+z.toFixed(2)});sndPlant(x,z);SDM.hold=0;k=0}}else SDM.hold=0}
+  else if(alive&&E&&pl&&r==='def'&&b&&Math.hypot(P.pos.x-b.x,P.pos.z-b.z)<1.9){SDM.hold+=dt;k=SDM.hold/5;txt='Defusing…';if(SDM.hold>=5){SDM.hold=0;k=0;if(DUEL.host)sndDecide('def','defuse');else duelSend({t:'bd'})}}
+  else SDM.hold=0;sndBar(k,txt);SDM.hudT-=dt;if(SDM.hudT<=0){SDM.hudT=.25;sndHud()}}
+if(typeof ACH!=='undefined')ACH.push(['snd','Bomb squad','Win a search and destroy match']);
+if(typeof DUEL!=='undefined'){DUEL.mode='duel';
+ const _ds=duelStart;duelStart=function(map){SDM.on=false;SDM.phase='idle';sndBombOff();sndBar(0);_ds(map);if(DUEL.host&&DUEL.mode==='snd'&&W.snd){SDM.n=0;sndNext()}};
+ const _dh=duelHost;duelHost=function(map,tries){return _dh(DUEL.mode==='snd'?'stockpile':map,tries)};
+ const _de=duelEnd;duelEnd=function(q){SDM.on=false;SDM.phase='idle';try{sndBombOff();sndBar(0)}catch(e){}return _de(q)};
+ const _dr=duelRound;duelRound=function(won){if(!SDM.on)return _dr(won);if(SDM.phase==='end'||SDM.phase==='idle')return;if(won){const av=DUEL.av;if(av){av.down=true;av.root.visible=false}}else SDM.dead=true;if(DUEL.host)sndKilled(!won)};
+ const _dd=duelData;duelData=function(m){if(m&&typeof m==='object'&&DUEL.on){const num=v=>typeof v==='number'&&isFinite(v);
+     if(m.t==='bn'){if(!DUEL.host&&W.snd&&num(m.n)&&(m.att==='host'||m.att==='join')){DUEL.mode='snd';sndRound(m.n|0,m.att)}return}
+     if(SDM.on){if(m.t==='bp'){if(num(m.x)&&num(m.z)&&Math.abs(m.x)<34&&Math.abs(m.z)<24)sndPlant(m.x,m.z);return}
+       if(m.t==='bd'){if(DUEL.host&&SDM.phase==='planted')sndDecide('def','defuse');return}
+       if(m.t==='br'){if(!DUEL.host&&(m.w==='att'||m.w==='def')&&typeof m.why==='string')sndEnd(m.w,m.why);return}
+       if(m.t==='h'&&(SDM.phase==='end'||SDM.dead))return}}
+   return _dd(m)};
+ const _dp=duelPanel;duelPanel=function(){_dp();const p=$('duelPanel'),row=p&&p.querySelector('#duelMaps');if(!row||p.querySelector('#duelMode'))return;const d=document.createElement('div');d.innerHTML='<h3>Mode</h3><div class="row" id="duelMode"><button class="big" data-k="duel">Duel</button><button class="big" data-k="snd">Search &amp; destroy</button></div><p id="duelModeTip" style="opacity:.75;max-width:640px;margin:6px 0 0"></p>';
+   row.parentNode.insertBefore(d,row.previousElementSibling);const set=k=>{DUEL.mode=k;for(const b of d.querySelectorAll('button'))b.classList.toggle('on',b.dataset.k===k);$('duelModeTip').textContent=k==='snd'?'Played on the Stockpile warehouse map whatever arena is picked below. The attacker plants at A or B (hold E, 3 s); the defender defuses (hold E, 5 s). One life a round, sides swap every two rounds, first to five. The host chooses the mode.':'A straight fight in the arena picked below. First to five rounds.'};
+   for(const b of d.querySelectorAll('button'))b.onclick=()=>set(b.dataset.k);set(DUEL.mode||'duel')};
+ const _up=update;update=function(dt){_up(dt);try{sndTick(dt)}catch(e){}};
+ try{const b=$('bDuel');if(b)b.textContent='Online · 1v1 / Search & destroy'}catch(e){}}
+
 /*NEXT*/
