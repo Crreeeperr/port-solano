@@ -194,13 +194,18 @@ GUNS.sw500.reload=3.8;GUNS.m99.reload=3;GUNS.rpg.reload=3.2;
 /* =====================================================================================
    7. A dropped gun is as long as it looks: every part of it is kept out of walls, not just its middle
    ===================================================================================== */
-function dropFit(p){const m=p.mesh,u=m.userData;if(u.hl===undefined){const q=m.quaternion.clone(),ps=m.position.clone();m.quaternion.identity();m.position.set(0,0,0);m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m);u.z0=b.min.z;u.z1=b.max.z;u.hl=(b.max.z-b.min.z)/2;u.hr=Math.max(.02,Math.min(b.max.x-b.min.x,b.max.y-b.min.y)/2);m.quaternion.copy(q);m.position.copy(ps)}
-  m.updateMatrixWorld(true);const r=u.hr+.012,n=Math.max(3,Math.ceil(u.hl*2/.12)+1);let moved=false;
-  for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++){const s=V3(0,0,u.z0+(u.z1-u.z0)*i/(n-1));m.localToWorld(s);
+function dropFit(p){const m=p.mesh,u=m.userData;if(u.hl===undefined){const q=m.quaternion.clone(),ps=m.position.clone();m.quaternion.identity();m.position.set(0,0,0);m.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m);u.z0=b.min.z;u.z1=b.max.z;u.x0=b.min.x;u.x1=b.max.x;u.y0=b.min.y;u.y1=b.max.y;u.hl=(b.max.z-b.min.z)/2;u.hr=Math.max(.02,Math.min(b.max.x-b.min.x,b.max.y-b.min.y)/2);m.quaternion.copy(q);m.position.copy(ps)}
+  m.updateMatrixWorld(true);const r0=u.hr+.012,n=Math.max(3,Math.ceil(u.hl*2/.12)+1),e=.014,cx=(u.x0+u.x1)/2,cy=(u.y0+u.y1)/2;let moved=false,up=false;
+  /* the middle line of the gun, and the four long edges of its box, so a magazine or stock sticking out to the side is kept out of the floor too */
+  const K=[[cx,cy,r0],[u.x0+e,u.y0+e,e],[u.x1-e,u.y0+e,e],[u.x0+e,u.y1-e,e],[u.x1-e,u.y1-e,e]];
+  for(let pass=0;pass<2;pass++)for(let i=0;i<n;i++)for(const[kx,ky,r]of K){const s=V3(kx,ky,u.z0+(u.z1-u.z0)*i/(n-1));m.localToWorld(s);
+    if(s.y-r<0){m.position.y+=r-s.y;if(p.v&&p.v.y<0)p.v.y*=-.25;if(p.av)p.av.multiplyScalar(.8);moved=true;up=true;m.updateMatrixWorld(true);continue}
     const b=W.near(s.x,s.z,r,b=>!b.obb&&!b.dead&&s.x+r>b.x0&&s.x-r<b.x1&&s.z+r>b.z0&&s.z-r<b.z1&&s.y+r>b.y0&&s.y-r<b.y1?b:null);if(!b)continue;
     /* out by the shortest way */const dx0=s.x+r-b.x0,dx1=b.x1-(s.x-r),dz0=s.z+r-b.z0,dz1=b.z1-(s.z-r),dy1=b.y1-(s.y-r),mn=Math.min(dx0,dx1,dz0,dz1,dy1),q=m.position;
-    if(mn===dy1){q.y+=dy1;if(p.v&&p.v.y<0)p.v.y*=-.25}else if(mn===dx0){q.x-=dx0;if(p.v&&p.v.x>0)p.v.x*=-.4}else if(mn===dx1){q.x+=dx1;if(p.v&&p.v.x<0)p.v.x*=-.4}else if(mn===dz0){q.z-=dz0;if(p.v&&p.v.z>0)p.v.z*=-.4}else{q.z+=dz1;if(p.v&&p.v.z<0)p.v.z*=-.4}
+    if(mn===dy1){q.y+=dy1;up=true;if(p.v&&p.v.y<0)p.v.y*=-.25}else if(mn===dx0){q.x-=dx0;if(p.v&&p.v.x>0)p.v.x*=-.4}else if(mn===dx1){q.x+=dx1;if(p.v&&p.v.x<0)p.v.x*=-.4}else if(mn===dz0){q.z-=dz0;if(p.v&&p.v.z>0)p.v.z*=-.4}else{q.z+=dz1;if(p.v&&p.v.z<0)p.v.z*=-.4}
     if(p.av)p.av.multiplyScalar(.6);moved=true;m.updateMatrixWorld(true)}
+  if(up&&!p.rest&&p.v){/* scraping along the ground slows it */p.v.x*=.8;p.v.z*=.8;p.hold=(p.hold||0)+1}else if(!up)p.hold=0;
+  /* held up by an end or a corner and barely moving: let it fall flat */if(up&&!p.rest&&p.v&&(p.v.length()<1.3||p.hold>20)){p.rest=true;p.st=0;p.gy=W.ground(m.position.x,m.position.z,m.position.y+.2,.08)}
   if(moved&&p.rest)p.gy=W.ground(m.position.x,m.position.z,m.position.y+.2,.08)}
 {const _dt=dropTick;dropTick=function(dt){_dt(dt);for(const p of DROP.list)if(p.w===W&&(!p.rest||p.st<.7))try{dropFit(p)}catch(e){}}}
 
@@ -442,7 +447,7 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
  function stkReal(w){const{j,b}=STK.data,tl=new T.TextureLoader(),mats=j.mats.map(m=>stkRealMat(m,tl)),by=j.meshes.map(()=>new Map()),M4=new T.Matrix4(),CELL=36,lods=[];
    for(const B of j.inst){const C=j.meshes[B[0]].l?18:CELL,k=Math.floor(B[10]/C)+','+Math.floor(B[12]/C),m=by[B[0]];if(!m.has(k))m.set(k,[]);m.get(k).push(B)}
    for(const m of w.stkStand||[]){w.scene.remove(m);m.geometry.dispose()}w.stkStand=[];let tris=0,far=0,objs=0;
-   j.meshes.forEach((me,k)=>{if(!by[k].size)return;const flat=STK_FLAT.test(me.n),hi=stkGeo(b,me,flat),ok=!/^ground$|Office|Sidewalk|Fence|Column|Frame_Set|landscape/.test(me.n),lo=me.l&&ok?stkGeo(b,me.l,flat):null,lo2=me.l2&&ok?stkGeo(b,me.l2,flat):null,cast=me.i/3<=700&&!flat&&!/Vista|Grass|Trash/.test(me.n),R=hi.boundingSphere.radius+hi.boundingSphere.center.length(),mm=me.g.map(gr=>mats[gr[0]]);
+   j.meshes.forEach((me,k)=>{if(!by[k].size)return;const flat=STK_FLAT.test(me.n),hi=stkGeo(b,me,flat),ok=!/^ground$|^terrain$|Office|Sidewalk|Fence|Column|Frame_Set|landscape/.test(me.n),lo=me.l&&ok?stkGeo(b,me.l,flat):null,lo2=me.l2&&ok?stkGeo(b,me.l2,flat):null,cast=me.i/3<=700&&!flat&&!/Vista|Grass|Trash/.test(me.n),R=hi.boundingSphere.radius+hi.boundingSphere.center.length(),mm=me.g.map(gr=>mats[gr[0]]);
      for(const L of by[k].values()){let cx=0,cy=0,cz=0,r=0,sm=0;for(const B of L){cx+=B[10];cy+=B[11];cz+=B[12]}cx/=L.length;cy/=L.length;cz/=L.length;
        for(const B of L){const s=Math.max(Math.hypot(B[1],B[4],B[7])*(flat?8:1),Math.hypot(B[2],B[5],B[8]),Math.hypot(B[3],B[6],B[9]));sm=Math.max(sm,s);r=Math.max(r,Math.hypot(B[10]-cx,B[11]-cy,B[12]-cz)+R*s)}
        const sph=new T.Sphere(new T.Vector3(cx,cy,cz),r),mk=(geo,m3)=>{const g=new T.BufferGeometry();g.attributes=geo.attributes;g.index=geo.index;g.groups=geo.groups;g.boundingSphere=sph;const im=new T.InstancedMesh(g,m3,L.length);
@@ -450,6 +455,9 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
          a=mk(hi,mm),small=R*sm<.7&&!flat;tris+=me.i/3*L.length;
        if(lo){const c=mk(lo,me.l.g.map(gr=>mats[gr[0]])),c2=lo2?mk(lo2,me.l2.g.map(gr=>mats[gr[0]])):null;c.visible=false;c.castShadow=false;if(c2){c2.visible=false;c2.castShadow=false}far+=(lo2?me.l2:me.l).i/3*L.length;lods.push([sph,a,c,c2,small])}else{far+=me.i/3*L.length;if(small)lods.push([sph,a,null,null,true])}}});
    w.anim.push(()=>{const p=P.pos;for(const[s,a,c,c2,small]of lods){const d=Math.hypot(p.x-s.center.x,p.y-s.center.y,p.z-s.center.z)-s.radius,gone=small&&d>60,lv=gone?-1:!c||d<24?0:!c2||d<52?1:2;a.visible=lv===0;if(c)c.visible=lv===1;if(c2)c2.visible=lv===2}});
+   /* steam off the two chimneys */if(j.steam&&j.steam.length){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,2,32,32,30);gr.addColorStop(0,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);const tx=new T.CanvasTexture(c),puffs=[];
+     for(const[x,y,z]of j.steam)for(let i=0;i<7;i++){const sp=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false,fog:true}));sp.raycast=()=>{};w.scene.add(sp);puffs.push([sp,x,y,z,i/7])}
+     w.anim.push(()=>{const t=performance.now()/9000;for(const[sp,x,y,z,o]of puffs){const f=(t+o)%1;sp.position.set(x+f*9+Math.sin((f+o)*9)*1.2,y+f*26,z+f*4);const sc=5+f*16;sp.scale.set(sc,sc,1);sp.material.opacity=f<.12?f/.12:1-f}})}
    w.stk.real=true;w.stk.tris=tris;w.stk.far=far;w.stk.objs=objs}
  MAPS['arena-stockpile']=function(w){seed=733;const D=STOCK;w.stkStand=[];lighting(w,{key:'city',sun:[.45,.8,.3],top:'#5b8fc7',hor:'#d9dde0',sunCol:0xfff2dc,sunI:1.25,hemiTop:0xdfe6ee,hemiBot:0x6e6a62,hemi:.85,fog:'#b9c4cc',density:.0035,shadowR:55});w.bound=120;
   const mats=D.mats.map(stkMat),acc=mats.map(()=>({p:[],i:[],n:[],u:[]})),c8=new Float64Array(24);let nCol=0;
@@ -478,6 +486,7 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
     if(!big){if(Math.max(X1-X0,Y1-Y0,Z1-Z0)>.3)col([X0,X1,Y0,Y1,Z0,Z1],metal)}
     else for(let k=0;k<b.length;k+=8){if(mats[b[k+1]].thin&&false)continue;colPart(B,b[k+2],b[k+3],b[k+4],b[k+5]/2,b[k+6]/2,b[k+7]/2,mats[b[k+1]].metal)}}
   if(D.col){/* hitboxes fitted to the real models */const s=atob(D.col.b64),A=new Int16Array(D.col.n*6),u=new Uint8Array(A.buffer);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);for(let i=0;i<D.col.n;i++){const k=i*6,x0=A[k]/100,x1=A[k+1]/100,y0=A[k+2]/100,y1=A[k+3]/100,z0=A[k+4]/100,z1=A[k+5]/100;w.collide((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,z1-z0,i>=D.col.plain);nCol++}}
+  /* the map's invisible blocking walls */for(const b of D.walls||[]){w.collide((b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2,Math.max(b[1]-b[0],.2),b[3]-b[2],Math.max(b[5]-b[4],.2),false);nCol++}
   if(STK.state!==2)mats.forEach((mt,i)=>{const a=acc[i];if(!a.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(a.p),3));
     if(a.n.length){g.setAttribute('normal',new T.BufferAttribute(new Float32Array(a.n),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(a.u),2))}else g.setIndex(new T.BufferAttribute(new Uint32Array(a.i),1));
     g.computeBoundingSphere();const m=new T.Mesh(g,mt.m);m.castShadow=!!mt.sh;m.receiveShadow=true;w.scene.add(m);w.stkStand.push(m)});
