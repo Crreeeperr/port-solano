@@ -197,7 +197,7 @@ movePlayer=function(dt){const k=G.keys,f=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.Arro
   const hs=Math.hypot(P.vx,P.vz);if(hs>55.56){P.vx*=55.56/hs;P.vz*=55.56/hs}                                        /* 200 km/h */
   /* at these speeds one frame can cover a metre, so the move is taken in short steps and never skips through a thin wall */
   for(let n=Math.max(1,Math.ceil(hs*dt/.3)),i=0,st=dt/n;i<n;i++){const nx=P.pos.x+P.vx*st;if(!W.blocked(nx,P.pos.z,P.pos.y,h,.34))P.pos.x=nx;else P.vx=0;const nz=P.pos.z+P.vz*st;if(!W.blocked(P.pos.x,nz,P.pos.y,h,.34))P.pos.z=nz;else P.vz=0;if(!P.vx&&!P.vz)break}
-  P.pos.x=clamp(P.pos.x,-W.bound,W.bound);P.pos.z=clamp(P.pos.z,-W.bound,W.bound);
+  /* no invisible wall at the map edge: fences, cliffs and water are the boundary */{const pb=W.bound+900;P.pos.x=clamp(P.pos.x,-pb,pb);P.pos.z=clamp(P.pos.z,-pb,pb)}
   P.vy-=15*dt;P.pos.y+=P.vy*dt;if(P.pos.y<=gy){if(P.vy<-5){A.step(surfaceAt(),true);G.shake=Math.max(G.shake,.08)}if(P.vy<-13)hurtPlayer((-P.vy-13)*9);P.pos.y=P.onGround&&gy>P.pos.y?lerp(P.pos.y,gy,.5):gy;P.vy=0;P.onGround=true}else if(P.pos.y>gy+.08)P.onGround=false;
   P.speed=Math.hypot(P.vx,P.vz);if(P.speed<.3)P.speed=0;
   if(P.speed&&P.onGround){const prev=VM.bob;VM.bob+=dt*Math.min(P.speed,9)*1.75;if(Math.floor(prev/Math.PI)!==Math.floor(VM.bob/Math.PI))A.step(surfaceAt(),P.speed>6)}};

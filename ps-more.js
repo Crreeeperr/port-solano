@@ -116,7 +116,7 @@ const INSP_P={
  glock:(u,t)=>{if(u.slide)u.slide.position.z+=.014*ipl(.7,.9,1.15,1.25,t)},
  g18:(u,t)=>{u.mag.position.y=-.07*ipl(.6,.85,1.15,1.3,t)},
  deagle:(u,t)=>{if(u.slide)u.slide.position.z+=.03*ipl(.7,.95,1.7,1.76,t)},
- sw500:(u,t,dt)=>{const c=u.cyl;if(!c)return;const o=ipl(.7,1.1,3.1,3.3,t);c.position.set(-.04*o,.035-.02*o,-.0455);
+ sw500:(u,t,dt)=>{const c=u.cyl;if(!c)return;const o=ipl(.7,1.1,3.1,3.3,t);if(u.cylArm)u.cylArm.rotation.z=1.35*o;
    if(o>.9){INSP.spin+=26*Math.max(0,1-(t-1.1)/1.7)*dt;const cl=Math.floor(INSP.spin/1.2566);if(cl>INSP.clicks){INSP.clicks=cl;try{A.click(0,rnd(2600,3000),.12)}catch(e){}}if(INSP.spin>12)achieve('spin')}
    c.rotation.z=o<.05&&t>3?0:INSP.spin},
  mp5:(u,t)=>inspCharge(u,.05*ipl(.55,.8,1.85,1.9,t)),
@@ -135,7 +135,7 @@ const INSP_S={glock:[[.75,1700],[1.2,1200]],g18:[[.65,900],[1.25,1400]],deagle:[
   pump:[[1,800],[1.45,650]],m1014:[[.9,1000],[1.18,700]],awp:[[.95,1500],[1.7,900]],m99:[[1.1,1100],[1.85,600]],m249:[[2.15,900],[2.38,650]],rpg:[[1.2,500],[1.95,700]],taser:[]};
 function inspectU(){try{const u=vModel&&vModel.userData;return u&&u.gun?u:null}catch(e){return null}}
 function inspectStart(){if(!P.cur||P.car||VM.reload>0||VM.ads>.3||INSP.on)return;const K=INSP_K[P.cur]||INSP_K.glock;INSP.on=true;INSP.t=0;INSP.id=P.cur;INSP.K=K;INSP.dur=K[K.length-1][0];INSP.spin=0;INSP.clicks=0;INSP.c0=undefined;achieve('inspect');try{A.click(0,1400,.2)}catch(e){}}
-function inspectEnd(){if(!INSP.on)return;INSP.on=false;const u=inspectU();if(!u)return;if(u.mag)u.mag.rotation.set(0,0,0);if(u.charge&&INSP.c0!==undefined)u.charge.position.z=INSP.c0;INSP.c0=undefined;if(u.cyl){u.cyl.position.set(0,.035,-.0455);u.cyl.rotation.set(0,0,0)}}
+function inspectEnd(){if(!INSP.on)return;INSP.on=false;const u=inspectU();if(!u)return;if(u.mag)u.mag.rotation.set(0,0,0);if(u.charge&&INSP.c0!==undefined)u.charge.position.z=INSP.c0;INSP.c0=undefined;if(u.cyl){if(u.cylArm)u.cylArm.rotation.z=0;u.cyl.rotation.set(0,0,0)}}
 function inspectTick(dt){if(!INSP.on)return;if(P.cur!==INSP.id||VM.reload>0||VM.ads>.3||P.car||G.dead||G.mouse.l){inspectEnd();return}const t0=INSP.t;INSP.t+=dt;const t=INSP.t,K=INSP.K;if(t>=INSP.dur){inspectEnd();return}
   let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const a=K[i],b=K[i+1],k=ism(a[0],b[0],t),v=j=>a[j]+(b[j]-a[j])*k,long=!GUNS[P.cur].pistol;
   vHolder.position.x+=v(1);vHolder.position.y+=v(2);vHolder.position.z+=v(3)+(long?.04*Math.min(1,Math.abs(v(5))):0);vHolder.rotation.x+=v(4);vHolder.rotation.y+=v(5);vHolder.rotation.z+=v(6);
@@ -191,12 +191,30 @@ function duelPanel(){let p=$('duelPanel');if(!p){p=document.createElement('div')
   p.innerHTML=`<h2 style="margin:0 0 6px">1v1 online</h2><p style="opacity:.75;max-width:640px">A duel in a small arena built for two: both ends are identical, there is cover everywhere, and neither spawn can see the other. First to five rounds. One of you hosts and reads out the code; the other joins with it. Same loadout for both.</p><h3>Arena</h3><div class="row" id="duelMaps">${maps.map(m=>`<button class="big${m===DUEL.map?' on':''}" data-m="${m}">${m}</button>`).join('')}</div><h3>Play</h3><div class="row"><button class="big" id="duelHost">Host a match</button><input id="duelCode" maxlength="5" placeholder="CODE" style="font:600 20px monospace;width:110px;text-transform:uppercase;padding:8px;background:#14171c;color:#fff;border:1px solid #444;border-radius:6px;text-align:center"><button class="big" id="duelJoin">Join</button></div><p id="duelMsg" style="min-height:1.4em;color:#ffd27a;font-size:17px"></p><button class="big" id="duelClose">Back</button>`;
   p.hidden=false;for(const b of p.querySelectorAll('#duelMaps button'))b.onclick=()=>{DUEL.map=b.dataset.m;for(const o of p.querySelectorAll('#duelMaps button'))o.classList.toggle('on',o===b)};
   $('duelClose').onclick=()=>{p.hidden=true;if(!DUEL.on)duelEnd(true)};$('duelHost').onclick=()=>{A.init();duelHost(DUEL.map)};$('duelJoin').onclick=()=>{A.init();duelJoin($('duelCode').value)}}
-function duelHost(map){duelEnd(true);duelMsg('Opening a room…');return duelLib().then(()=>new Promise((res,rej)=>{const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join(''),peer=new Peer('psolano-'+code);DUEL.peer=peer;DUEL.host=true;DUEL.map=map;
-    peer.on('open',()=>{DUEL.code=code;duelMsg('Room code: '+code+'  ·  waiting for your opponent…');res(code)});peer.on('error',e=>{duelMsg('Network error: '+(e.type||e));rej(e)});
-    peer.on('connection',c=>{if(DUEL.conn){c.close();return}duelWire(c);c.on('open',()=>{c.send({t:'start',map:DUEL.map});duelStart(DUEL.map)})})})).catch(e=>{duelMsg(String(e.message||e))})}
+/* Several STUN servers to find a direct route, and TURN relays for when there is none (two home routers that both refuse
+   incoming connections, mobile data, campus or office networks). Without a relay those pairs can never connect. */
+const DUEL_ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},
+  {urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
+  {urls:['turn:openrelay.metered.ca:80','turn:openrelay.metered.ca:443','turn:openrelay.metered.ca:443?transport=tcp'],username:'openrelayproject',credential:'openrelayproject'}],sdpSemantics:'unified-plan'};
+function duelPeer(id){const o={config:DUEL_ICE,debug:1,pingInterval:4000};const p=id?new Peer(id,o):new Peer(o);/* the link to the lobby server drops now and then: pick it back up rather than lose the room */p.on('disconnected',()=>{if(DUEL.peer===p&&!p.destroyed)try{p.reconnect()}catch(e){}});return p}
+function duelErr(e){const t=e&&e.type||String(e);return t==='peer-unavailable'?'No room with that code. Check the letters, and that the host still has the room open.':t==='unavailable-id'?'That room code is taken, try hosting again.':t==='network'||t==='server-error'||t==='socket-error'||t==='socket-closed'?'Cannot reach the lobby server. Check your internet connection (a VPN or ad blocker can block it) and try again.':t==='browser-incompatible'?'This browser cannot do peer-to-peer connections.':t==='webrtc'?'The direct connection failed. Trying again…':'Network error: '+t}
+function duelHost(map,tries=0){duelEnd(true);duelMsg('Opening a room…');return duelLib().then(()=>new Promise((res,rej)=>{const code=Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join(''),peer=duelPeer('psolano-'+code);DUEL.peer=peer;DUEL.host=true;DUEL.map=map;
+    const to=setTimeout(()=>{if(DUEL.peer===peer&&!DUEL.code){duelMsg('The lobby server is not answering. Trying again…');if(tries<2)duelHost(map,tries+1);else duelMsg('Cannot reach the lobby server. Check your internet connection and try again.')}},12000);
+    peer.on('open',()=>{clearTimeout(to);DUEL.code=code;duelMsg('Room code: '+code+'  ·  waiting for your opponent…');res(code)});
+    peer.on('error',e=>{if(e&&e.type==='unavailable-id'&&tries<3){clearTimeout(to);duelHost(map,tries+1);return}if(DUEL.on)return;duelMsg(duelErr(e));if(!DUEL.code)rej(e)});
+    peer.on('connection',c=>{if(DUEL.conn&&DUEL.conn.open){c.close();return}duelMsg('Room code: '+code+'  ·  opponent found, connecting…');const go=()=>{if(DUEL.on||DUEL.conn!==c)return;c.send({t:'start',map:DUEL.map});duelStart(DUEL.map)};duelWire(c);c.on('open',go);if(c.open)go();
+      c.on('error',()=>{if(!DUEL.on){DUEL.conn=null;duelMsg('Room code: '+code+'  ·  that attempt failed, still waiting…')}})})})).catch(e=>{if(!DUEL.on&&!DUEL.code)duelMsg(e&&e.type?duelErr(e):String(e&&e.message||e))})}
 function duelJoin(code){code=String(code||'').toUpperCase().replace(/[^A-Z]/g,'');if(code.length!==5){duelMsg('Type the five-letter code your opponent sees.');return Promise.resolve()}duelEnd(true);duelMsg('Connecting…');
-  return duelLib().then(()=>new Promise((res,rej)=>{const peer=new Peer();DUEL.peer=peer;DUEL.host=false;peer.on('error',e=>{duelMsg(e.type==='peer-unavailable'?'No room with that code.':'Network error: '+(e.type||e));rej(e)});
-    peer.on('open',()=>{const c=peer.connect('psolano-'+code,{reliable:true});duelWire(c);c.on('open',()=>{duelMsg('Connected. Waiting for the host…');res()})})})).catch(()=>{})}
+  return duelLib().then(()=>new Promise((res,rej)=>{const peer=duelPeer();DUEL.peer=peer;DUEL.host=false;let n=0,timer=0,done=false;
+    const fail=m=>{clearTimeout(timer);if(done||DUEL.peer!==peer)return;duelMsg(m)};
+    /* each attempt gets twelve seconds; a second and third try follow on their own, since the first route found is not always one that works */
+    const attempt=()=>{if(done||DUEL.peer!==peer)return;n++;duelMsg(n>1?'Still connecting… (try '+n+' of 3)':'Room found. Connecting to the host…');let c;try{c=peer.connect('psolano-'+code,{reliable:true,serialization:'binary'})}catch(e){return fail('Could not start the connection: '+(e.message||e))}
+      if(!c)return fail('Could not start the connection.');DUEL.conn=c;c.on('data',duelData);c.on('close',()=>{if(DUEL.on&&!DUEL.over&&DUEL.conn===c){toast('Your opponent left the match');duelEnd();showMenu()}});
+      const ok=()=>{if(done)return;done=true;clearTimeout(timer);duelMsg('Connected. Waiting for the host…');res()};c.on('open',ok);if(c.open)ok();c.on('error',()=>{});
+      timer=setTimeout(()=>{if(done||DUEL.peer!==peer)return;try{c.close()}catch(e){}if(n<3)attempt();else fail('Could not connect to the host. One of your networks is blocking direct connections and the relay did not answer. Try again, swap who hosts, or put one of you on a phone hotspot.')},12000)};
+    const lobby=setTimeout(()=>fail('Cannot reach the lobby server. Check your internet connection (a VPN or ad blocker can block it) and try again.'),12000);
+    peer.on('error',e=>{if(done&&DUEL.on)return;clearTimeout(lobby);if(e&&e.type==='webrtc'&&n<3)return;fail(duelErr(e));if(e&&e.type==='peer-unavailable')clearTimeout(timer)});
+    peer.on('open',()=>{clearTimeout(lobby);attempt()})})).catch(()=>{})}
 function duelWire(c){DUEL.conn=c;c.on('data',duelData);c.on('close',()=>{if(DUEL.on&&!DUEL.over){toast('Your opponent left the match');duelEnd();showMenu()}})}
 function duelSend(o){try{if(DUEL.conn&&DUEL.conn.open)DUEL.conn.send(o)}catch(e){}}
 function duelEnd(quiet){const was=DUEL.on;DUEL.on=false;DUEL.over=false;try{if(DUEL.conn)DUEL.conn.close()}catch(e){}try{if(DUEL.peer)DUEL.peer.destroy()}catch(e){}DUEL.conn=DUEL.peer=null;DUEL.av=null;if(!quiet&&was)duelMsg('Match ended.')}

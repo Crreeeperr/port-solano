@@ -17,10 +17,30 @@ const MASK=cm('#0c0c0e',.95);
    2. Getting around: straight if the way is clear, otherwise A* over a local grid
    ===================================================================================== */
 const N8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
-function clearLine(x0,z0,x1,z1,y,max){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz),n=Math.ceil(Math.min(d,max)/.45);for(let i=1;i<=n;i++){const t=i*.45/d;if(t>1)break;if(W.blocked(x0+dx*t,z0+dz*t,y,1.6,.28))return false}return true}
+/* Everything that is drawn is something to walk round. Solid colliders already are; this records the footprint of every
+   other piece of scenery (benches, beds, stools, shelves, bushes, crates of decoration) as it is built, so that walkers plan
+   and step round them too. Nothing here stops the player or a bullet: it is only what people on foot know about. */
+const NAV={self:null};
+{const WP=World.prototype,_geo=WP.geo,_box=WP.box,_cyl=WP.cyl,bb=new T.Box3();
+ WP.geo=function(g,mat,x,y,z,rx=0,ry=0,rz=0,shadow=true){
+   try{if(!this._solid&&mat&&!mat.transparent&&!(mat.opacity<1)){if(!g.boundingBox)g.computeBoundingBox();bb.copy(g.boundingBox).applyMatrix4(new T.Matrix4().compose(V3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),V3(1,1,1)));
+       const w=bb.max.x-bb.min.x,d=bb.max.z-bb.min.z,tilt=Math.abs(Math.sin(rx))>.08&&Math.abs(Math.cos(rx))>.08||Math.abs(Math.sin(rz))>.08&&Math.abs(Math.cos(rz))>.08;
+       if(bb.max.y-bb.min.y>.12&&Math.max(w,d)>.1&&Math.max(w,d)<14&&Math.min(w,d)<6&&!(tilt&&Math.min(w,d)>.9)){const s={x0:bb.min.x,x1:bb.max.x,y0:bb.min.y,y1:bb.max.y,z0:bb.min.z,z1:bb.max.z},S=this.soft||(this.soft=new Map());
+         for(let gx=Math.floor(s.x0/4);gx<=Math.floor(s.x1/4);gx++)for(let gz=Math.floor(s.z0/4);gz<=Math.floor(s.z1/4);gz++){const k=(gx+1000)*4000+(gz+1000);let a=S.get(k);if(!a)S.set(k,a=[]);a.push(s)}}}}catch(e){}
+   return _geo.call(this,g,mat,x,y,z,rx,ry,rz,shadow)};
+ WP.box=function(x,y,z,w,h,d,mat,o={}){const p=this._solid;this._solid=o.col!==false;try{return _box.call(this,x,y,z,w,h,d,mat,o)}finally{this._solid=p}};
+ WP.cyl=function(x,y,z,rt,rb,h,mat,o={}){const p=this._solid;this._solid=!!o.col;try{return _cyl.call(this,x,y,z,rt,rb,h,mat,o)}finally{this._solid=p}}}
+function navBlocked(x,z,feet,height,r){const me=NAV.self,q=.2;/* furniture the walker is already inside (the chair it sat on, the bench it lay on) never traps it; walls still do */
+  const b=me?W.near(x,z,r,b=>b!==W.skip&&x+r>b.x0&&x-r<b.x1&&z+r>b.z0&&z-r<b.z1&&b.y1>feet+.45&&b.y0<feet+height&&!navOut(b,me,x,z,r)?b:null):W.blocked(x,z,feet,height,r);
+  if(b)return b;const S=W.soft;if(!S)return null;const lo=feet+.42,hi=feet+Math.min(height,1.5);
+  for(let gx=Math.floor((x-r)/4);gx<=Math.floor((x+r)/4);gx++)for(let gz=Math.floor((z-r)/4);gz<=Math.floor((z+r)/4);gz++){const a=S.get((gx+1000)*4000+(gz+1000));if(!a)continue;
+    for(const s of a){if(x+r<=s.x0||x-r>=s.x1||z+r<=s.z0||z-r>=s.z1||s.y1<=lo||s.y0>=hi)continue;/* whatever the walker is already standing in (a seat it has just left) does not hold it there */if(me&&navOut(s,me,x,z,r))continue;return s}}return null}
+/* a walker that is already overlapping something may always move so as to overlap it less (or no more): out of a chair, off a bench, away from a table edge, never further in */
+function navOut(b,me,x,z,r){const R=Math.max(r,.3),a=Math.min(me.x+R-b.x0,b.x1-me.x+R,me.z+R-b.z0,b.z1-me.z+R);if(a<=0)return false;return Math.min(x+R-b.x0,b.x1-x+R,z+R-b.z0,b.z1-z+R)<=a+.002}
+function clearLine(x0,z0,x1,z1,y,max){const dx=x1-x0,dz=z1-z0,d=Math.hypot(dx,dz),n=Math.ceil(Math.min(d,max)/.45);for(let i=1;i<=n;i++){const t=i*.45/d;if(t>1)break;if(navBlocked(x0+dx*t,z0+dz*t,y,1.6,.28))return false}return true}
 /* A* on a grid fine enough (0.45 m) that a doorway always has a node in it; walls are whatever W.blocked says is solid at body height.
    Returns the route to the goal, or to the reachable point nearest to it. */
-function findPath(sx,sz,tx,tz,y){const S_=.45,M_=72,key=(i,j)=>(i+128)*256+(j+128),blk=new Map(),free=(i,j)=>{const k=key(i,j);let v=blk.get(k);if(v===undefined){v=!W.blocked(sx+i*S_,sz+j*S_,y,1.6,.28);blk.set(k,v)}return v};
+function findPath(sx,sz,tx,tz,y){const S_=.45,M_=72,key=(i,j)=>(i+128)*256+(j+128),blk=new Map(),free=(i,j)=>{const k=key(i,j);let v=blk.get(k);if(v===undefined){v=!navBlocked(sx+i*S_,sz+j*S_,y,1.6,.3);blk.set(k,v)}return v};
   let gi=clamp(Math.round((tx-sx)/S_),-M_,M_),gj=clamp(Math.round((tz-sz)/S_),-M_,M_);
   if(!free(gi,gj)){/* the goal is inside something: aim for the nearest clear cell next to it */let f=null;for(let r=1;r<=4&&!f;r++)for(let a=-r;a<=r&&!f;a++)for(let b=-r;b<=r&&!f;b++)if(Math.max(Math.abs(a),Math.abs(b))===r&&Math.abs(gi+a)<=M_&&Math.abs(gj+b)<=M_&&free(gi+a,gj+b))f=[gi+a,gj+b];if(f){gi=f[0];gj=f[1]}}
   const heap=[],push=n=>{let i=heap.length;heap.push(n);while(i>0){const p=(i-1)>>1;if(heap[p].f<=n.f)break;heap[i]=heap[p];i=p}heap[i]=n},
@@ -31,18 +51,19 @@ function findPath(sx,sz,tx,tz,y){const S_=.45,M_=72,key=(i,j)=>(i+128)*256+(j+12
   const out=[];for(let c=best;c;c=c.p)out.push({x:sx+c.i*S_,z:sz+c.j*S_});out.reverse();return out}
 /* one collision-checked step in roughly the wanted direction */
 function stepMove(h,yaw,sp,dt){const pos=h.root.position,b=h.baseY||0,sd=h.side||(h.side=pick([-1,1]));
-  for(const off of [0,.6,-.6,1.2,-1.2,1.9,-1.9]){const a=yaw+off*sd,sx=Math.sin(a),cz=Math.cos(a),nx=pos.x+sx*sp*dt,nz=pos.z+cz*sp*dt;if(Math.abs(nx)>W.bound||Math.abs(nz)>W.bound)continue;
-    if(!W.blocked(nx,nz,b,1.7,.3)&&!W.blocked(pos.x+sx*.6,pos.z+cz*.6,b,1.7,.3)){pos.x=nx;pos.z=nz;h.moveYaw=a;return true}}h.side=-sd;return false}
+  for(const off of [0,.35,-.35,.7,-.7,1.1,-1.1,1.57,-1.57,2,-2,2.5,-2.5]){const a=yaw+off*sd,sx=Math.sin(a),cz=Math.cos(a),nx=pos.x+sx*sp*dt,nz=pos.z+cz*sp*dt;if(Math.abs(nx)>W.bound||Math.abs(nz)>W.bound)continue;
+    if(!navBlocked(nx,nz,b,1.7,.3)&&!navBlocked(pos.x+sx*.6,pos.z+cz*.6,b,1.7,.3)){pos.x=nx;pos.z=nz;h.moveYaw=a;return true}}h.side=-sd;return false}
 /* walk towards a point: straight if nothing is in the way, otherwise along a planned route, re-planned when the goal moves or the walker stops making progress */
-function steer(h,tx,tz,sp,dt){const pos=h.root.position,b=h.baseY||0,d=Math.hypot(tx-pos.x,tz-pos.z);if(d<.3)return 0;let gx=tx,gz=tz;
-  if(!clearLine(pos.x,pos.z,tx,tz,b,Math.min(d,8))){h.navT=(h.navT||0)-dt;if(!h.path||h.navT<=0||Math.hypot(h.pgx-tx,h.pgz-tz)>2.5){h.path=findPath(pos.x,pos.z,tx,tz,b);h.pgx=tx;h.pgz=tz;h.navT=rnd(1.1,1.8);h.pi=0}
-    const pa=h.path;if(pa&&pa.length>1){while(h.pi<pa.length-1&&Math.hypot(pa[h.pi].x-pos.x,pa[h.pi].z-pos.z)<.5)h.pi++;let i=h.pi;while(i<pa.length-1&&i<h.pi+7&&clearLine(pos.x,pos.z,pa[i+1].x,pa[i+1].z,b,99))i++;h.pi=i;gx=pa[i].x;gz=pa[i].z}}
+function steer(h,tx,tz,sp,dt){NAV.self=h.root.position;try{return steer0(h,tx,tz,sp,dt)}finally{NAV.self=null}}
+function steer0(h,tx,tz,sp,dt){const pos=h.root.position,b=h.baseY||0,d=Math.hypot(tx-pos.x,tz-pos.z);if(d<.3)return 0;let gx=tx,gz=tz;
+  if(!clearLine(pos.x,pos.z,tx,tz,b,Math.min(d,8))){h.navT=(h.navT||0)-dt;if(!h.path||h.navT<=0||Math.hypot(h.pgx-tx,h.pgz-tz)>2.5){h.path=findPath(pos.x,pos.z,tx,tz,b);h.pgx=tx;h.pgz=tz;h.navT=rnd(1.6,2.6);h.pi=0}
+    const pa=h.path;if(pa&&pa.length>1){while(h.pi<pa.length-1&&Math.hypot(pa[h.pi].x-pos.x,pa[h.pi].z-pos.z)<.5)h.pi++;let i=h.pi;while(i<pa.length-1&&i<h.pi+9&&clearLine(pos.x,pos.z,pa[i+1].x,pa[i+1].z,b,99))i++;h.pi=i;gx=pa[i].x;gz=pa[i].z}}
   else h.path=null;
   /* progress check: a walker that has barely moved in a second plans again from where it stands */
-  h.pgT=(h.pgT||0)+dt;if(h.pgT>1){if(h.pgP&&Math.hypot(h.pgP.x-pos.x,h.pgP.z-pos.z)<sp*.25){h.navT=0;h.path=null;h.side=-(h.side||1)}h.pgT=0;h.pgP={x:pos.x,z:pos.z}}
+  h.pgT=(h.pgT||0)+dt;if(h.pgT>1){if(h.pgP&&Math.hypot(h.pgP.x-pos.x,h.pgP.z-pos.z)<sp*.25){h.navT=0;h.path=null;h.side=-(h.side||1);/* wedged for three seconds running: step to the nearest clear floor rather than stand there */h.wedge=(h.wedge||0)+1;if(h.wedge>=3){h.wedge=0;try{const a=Math.atan2(tx-pos.x,tz-pos.z);for(const R of [.5,.8,1.2])for(const o of [0,.8,-.8,1.6,-1.6,2.4,-2.4,3.14]){const x=pos.x+Math.sin(a+o)*R,z=pos.z+Math.cos(a+o)*R;NAV.self=null;if(!navBlocked(x,z,b,1.7,.32)&&Math.abs(W.ground(x,z,b+.1,.2)-b)<.3){pos.x=x;pos.z=z;throw 0}}}catch(e){}NAV.self=pos}}else h.wedge=0;h.pgT=0;h.pgP={x:pos.x,z:pos.z}}
   return stepMove(h,Math.atan2(gx-pos.x,gz-pos.z),sp,dt)?sp:0}
 /* somewhere to run to, away from a threat: the furthest reachable-looking open ground on the far side */
-function fleeSpot(h,src){const pos=h.root.position,y=h.baseY||0,a0=Math.atan2(pos.x-src.x,pos.z-src.z);for(const R of [20,13,8])for(const o of [0,.5,-.5,1,-1,1.6,-1.6]){const x=pos.x+Math.sin(a0+o)*R,z=pos.z+Math.cos(a0+o)*R;if(Math.abs(x)>W.bound-2||Math.abs(z)>W.bound-2)continue;if(!W.blocked(x,z,y,1.7,.4))return{x,z}}
+function fleeSpot(h,src){const pos=h.root.position,y=h.baseY||0,a0=Math.atan2(pos.x-src.x,pos.z-src.z);for(const R of [20,13,8])for(const o of [0,.5,-.5,1,-1,1.6,-1.6]){const x=pos.x+Math.sin(a0+o)*R,z=pos.z+Math.cos(a0+o)*R;if(Math.abs(x)>W.bound-2||Math.abs(z)>W.bound-2)continue;if(!navBlocked(x,z,y,1.7,.4))return{x,z}}
   const[x,z]=freeSpot(pos.x+Math.sin(a0)*10,pos.z+Math.cos(a0)*10,y,.4);return{x,z}}
 
 /* =====================================================================================
@@ -127,7 +148,7 @@ Human.prototype.update=function(dt){const r=this.root,p=this.parts,pos=r.positio
   else if(this.kind==='dummy'&&this.patrol){this.walkT=(this.walkT||0)+dt*.5;const off=Math.sin(this.walkT)*4;pos.x=this.home.x+Math.cos(this.homeYaw)*off;pos.z=this.home.z-Math.sin(this.homeYaw)*off;r.rotation.y=this.homeYaw+(Math.cos(this.walkT)>0?1.57:-1.57);moving=1.8;this.fake=true}
   else if(this.act){pose=this.act;if(this.actFace!==undefined)face=this.actFace}
   if(face!==null&&face!==undefined&&!this.fake){let dy=face-r.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));r.rotation.y+=dy*Math.min(1,dt*(aim?12:8))}
-  if(!this.fake&&this.kind!=='dummy'){const gy=W.ground(pos.x,pos.z,(this.baseY||0)+.1,.2);this.baseY=gy;pos.y=Math.abs(pos.y-gy)<.6?lerp(pos.y,gy,Math.min(1,dt*14)):gy}
+  if(!this.fake&&this.kind!=='dummy'){let gy;/* seated: the floor the chair stands on, not the seat itself */if((pose==='sit'||pose==='watch')&&!this.onBed){if(this._sy===undefined){const b=this.baseY||0,s=W.ground(pos.x,pos.z,b-.55,.05);this._sy=s>-50&&b-s>.2&&b-s<.7?s:b}gy=this._sy}else{this._sy=undefined;gy=W.ground(pos.x,pos.z,(this.baseY||0)+.1,.2)}this.baseY=gy;pos.y=Math.abs(pos.y-gy)<.6?lerp(pos.y,gy,Math.min(1,dt*14)):gy}
   this.duck=duck;
   /* ---- animation ---- */
   const sprint=run&&moving>3,armed=!!(this.gun&&this.gun.visible&&this.gunId&&(this.alert||this.armedNow)&&C),rifle=this.gunId&&this.gunId!=='glock';this.walk+=dt*moving*(sprint?2.05:3.4);const ph=this.walk,amp=moving?(sprint?.92:.52):0,L={},K={},k=Math.min(1,dt*14);
@@ -136,6 +157,8 @@ Human.prototype.update=function(dt){const r=this.root,p=this.parts,pos=r.positio
   for(const[n,s]of [['L',1],['R',-1]]){const sw=Math.sin(ph)*s;L[n]=sw*amp-(sprint?.12:0);K[n]=moving?(sprint?.3:.06)+Math.max(0,-Math.cos(ph)*s)*(sprint?1.35:.75):0}
   let aL=[-Math.sin(ph)*amp*(sprint?.95:.6),0,-.07],aR=[Math.sin(ph)*amp*(sprint?.95:.6),0,.07],fL=sprint?-1.35:moving?-.2:0,fR=fL;
   if(pose==='prone'){/* face down, hands over the head */py=.2;prx=1.48;L.L=L.R=.06;K.L=K.R=.12+Math.sin(now/90+this.walk)*.03;aL=[-2.75,0,-.3];aR=[-2.75,0,.3];fL=fR=-1.2;hx=-.25;tx=0}
+  else if(pose==='back'){/* asleep on the back, hands folded on the stomach */py=.15;prx=-1.5;L.L=L.R=-.05;K.L=K.R=.03;const br=Math.sin(now/1500+this.walk)*.025;aL=[.04,0,-.1];aR=[.04,0,.1];fL=fR=-.1;hx=.06;hz=Math.sin(this.walk*7)*.2;tx=br}
+  else if(pose==='watch'){/* sitting back, hands on the knees, now and then a laugh */const g=Math.sin(now/260+this.walk*5),lf=Math.sin(now/3100+this.walk*3)>.72;py=.6;L.L=L.R=-1.5;K.L=K.R=1.5;aL=[-.75,0,-.12];aR=lf?[-1.3-g*.2,0,.2]:[-.75,0,.12];fL=-.5;fR=lf?-1.5:-.5;tx=lf?-.16+g*.05:-.1;hx=lf?-.22+g*.08:Math.sin(now/2300+this.walk)*.04;hz=Math.sin(now/1700+this.walk*2)*.1}
   else if(pose==='kneel'){L.L=L.R=.05;K.L=K.R=1.62;aL=[-2.5,0,.55];aR=[-2.5,0,-.55];fL=fR=-2.1;hx=.3;tx=.12}
   else if(pose==='sit'){py=.6;L.L=L.R=-1.5;K.L=K.R=1.5;aL=[-.5,0,-.1];aR=[-.5,0,.1];fL=fR=-.7;tx=-.06}
   else if(pose==='talk'){const g=Math.sin(now/420+this.walk*3);aR=[-.55-g*.25,0,.12];fR=-1.1-g*.3;aL=[0,0,-.07];fL=-.1;hx=Math.sin(now/1300+this.walk)*.06;hz=Math.sin(now/900+this.walk)*.05}
@@ -156,7 +179,7 @@ Human.prototype.update=function(dt){const r=this.root,p=this.parts,pos=r.positio
   set('legL',L.L);set('legR',L.R);set('shinL',K.L);set('shinR',K.R);set('armL',...aL);set('armR',...aR);set('foreL',fL);set('foreR',fR);set('head',hx,0,hz);set('torso',tx);
   /* hips sit exactly as high as the lower of the two feet needs: nobody skates or hovers */
   if(py===null){const e=n=>TH*Math.cos(p['leg'+n].rotation.x)+SH*Math.cos(p['leg'+n].rotation.x+p['shin'+n].rotation.x);py=.03+Math.max(ok('legL')?e('L'):0,ok('legR')?e('R'):0)+(moving?0:Math.sin(now/700+this.walk)*.003)}
-  this.pelvis.position.y=lerp(this.pelvis.position.y,py,Math.min(1,dt*(pose==='prone'||pose==='sit'?7:22)));this.pelvis.rotation.x=lerp(this.pelvis.rotation.x,prx,Math.min(1,dt*7))};
+  this.pelvis.position.y=lerp(this.pelvis.position.y,py,Math.min(1,dt*(pose==='prone'||pose==='sit'||pose==='back'||pose==='watch'?7:22)));this.pelvis.rotation.x=lerp(this.pelvis.rotation.x,prx,Math.min(1,dt*7))};
 
 /* =====================================================================================
    5. Hostage rescue: smarter set-ups, a run timer, personal bests and a leaderboard

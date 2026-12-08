@@ -69,25 +69,33 @@ function blowHead(h,dir){const head=h.parts.head;if(!head||head.userData.gone)re
 
 /* ----- animals: torn flesh, exposed ribs, legs and heads that come off, and a lot more blood ----- */
 function fleshWound(an,g,point,dir,R,deep){if((an.nFW=(an.nFW||0)+1)>26)return;g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),lp=point.clone().addScaledVector(dir,-.012).applyMatrix4(inv),q=new T.Quaternion().setFromUnitVectors(V3(0,0,1),dir.clone().negate().transformDirection(inv)),grp=new T.Group();grp.position.copy(lp);grp.quaternion.copy(q);g.add(grp);
-  const raw=new T.Mesh(new T.SphereGeometry(R,12,8),FX.meat);raw.scale.set(1,rnd(.7,1.1),.3);raw.userData.cap=true;grp.add(raw);
-  for(let i=0;i<6;i++){const a=i*1.05+rnd(0,.5),f=new T.Mesh(new T.ConeGeometry(R*.28,R*rnd(.5,1),4),i%2?GUT:FX.meat);f.position.set(Math.cos(a)*R*.95,Math.sin(a)*R*.85,R*.1);f.rotation.set(Math.PI/2+rnd(-.5,.5),0,a+Math.PI/2);f.userData.cap=true;grp.add(f)}
-  if(deep){const pit=new T.Mesh(new T.SphereGeometry(R*.62,10,8),new T.MeshStandardMaterial({color:0x2a0306,roughness:.25}));pit.scale.z=.32;pit.position.z=R*.07;grp.add(pit);for(let i=0;i<3;i++){const b=new T.Mesh(new T.CylinderGeometry(R*.045,R*.045,R*1.15,5),FX.bone);b.position.set(0,(i-1)*R*.34,R*.13);b.rotation.z=Math.PI/2+rnd(-.2,.2);grp.add(b)}}
-  an.bleed.push({g,lp,t:rnd(8,16),rate:deep?30:16})}
+  /* the wound lies in the hide, facing out of the body rather than back along the shot, so nothing stands proud of the fur */
+  const WM=FX.wm||(FX.wm={fur:new T.MeshStandardMaterial({color:0x140605,roughness:.7}),raw:new T.MeshStandardMaterial({color:0x7a0a0e,roughness:.62}),pit:new T.MeshStandardMaterial({color:0x180203,roughness:.15}),run:new T.MeshStandardMaterial({color:0x4d0608,roughness:.25}),fat:new T.MeshStandardMaterial({color:0xb98f7a,roughness:.5})});
+  if(g===an.body){const hl=an.D.len/2,nz=lp.z>hl?lp.z-hl:lp.z<-hl?lp.z+hl:0,n=V3(lp.x,lp.y,nz);if(n.lengthSq()>1e-5){n.normalize();grp.quaternion.setFromUnitVectors(V3(0,0,1),n);const sr=an.D.r*(Math.abs(lp.z)>hl?1.06:1);grp.position.set(n.x*sr,n.y*sr,(nz?Math.sign(lp.z)*hl:lp.z)+n.z*sr)}}
+  const disc=(r,mat,z,sy=1)=>{const m=new T.Mesh(new T.SphereGeometry(r,14,8),mat);m.scale.set(1,sy,.09);m.position.z=z;m.userData.cap=true;grp.add(m);return m},ov=rnd(.75,1.15);
+  disc(R*1.7,WM.fur,-R*.05,ov);disc(R*1.05,WM.raw,-R*.01,ov);disc(R*(deep?.78:.5),WM.pit,R*.03,ov);
+  /* torn skin lying back from the hole */for(let i=0;i<(deep?8:5);i++){const a=i*6.283/(deep?8:5)+rnd(-.3,.3),l=R*rnd(.35,.7),f=new T.Mesh(new T.ConeGeometry(R*.2,l,3),i%3?WM.raw:WM.fat);f.scale.z=.3;f.position.set(Math.cos(a)*(R*.95+l*.3),Math.sin(a)*(R*.95+l*.3)*ov,R*.04);f.rotation.set(0,0,a-Math.PI/2);f.rotateX(rnd(.1,.4));f.userData.cap=true;grp.add(f)}
+  /* blood runs down the coat from it */{grp.updateMatrixWorld(true);const dn=V3(0,-1,0).transformDirection(new T.Matrix4().copy(grp.matrixWorld).invert());dn.z=0;if(dn.lengthSq()>.02){dn.normalize();const a=Math.atan2(dn.y,dn.x);for(let i=0;i<(deep?4:2);i++){const l=R*rnd(2,5),s=new T.Mesh(new T.SphereGeometry(1,8,6),WM.run),o=(i-(deep?1.5:.5))*R*.45;s.scale.set(l/2,R*rnd(.1,.2),R*.05);s.position.set(dn.x*(l/2+R*.3)-dn.y*o,dn.y*(l/2+R*.3)+dn.x*o,-R*.03);s.rotation.z=a;s.userData.cap=true;grp.add(s)}}}
+  if(deep){/* ribs show across the cavity, something wet behind them */for(let i=0;i<4;i++){const b=new T.Mesh(new T.CylinderGeometry(R*.04,R*.04,R*1.25,5),FX.bone);b.position.set((i-1.5)*R*.32,0,R*.05);b.rotation.z=rnd(-.15,.15);b.scale.y=ov;grp.add(b)}const gt=new T.Mesh(new T.TorusGeometry(R*.28,R*.11,6,10),GUT);gt.position.set(rnd(-.2,.2)*R,-R*.25,R*.02);gt.scale.z=.4;grp.add(gt)}
+  an.bleed.push({g,lp:grp.position.clone(),t:rnd(8,16),rate:deep?30:16})}
 function severLeg(an,L,dir){if(L.off)return;L.off=true;const old=L.kn,j=old.getWorldPosition(V3()),R=an.D.r,nk=new T.Group();nk.position.copy(old.position);L.g.add(nk);L.kn=nk;W.scene.attach(old);debris(old,dir.clone().multiplyScalar(rnd(1.5,4)).add(V3(rnd(-1.5,1.5),rnd(1.5,4),rnd(-1.5,1.5))),V3(rnd(-8,8),rnd(-8,8),rnd(-8,8)),30,R*.2,true);
   const cap=new T.Mesh(new T.SphereGeometry(R*.24,10,8),FX.meat);cap.scale.y=.5;nk.add(cap);const bone=new T.Mesh(new T.CylinderGeometry(R*.05,R*.05,R*.3,6),FX.bone);bone.position.y=-R*.1;nk.add(bone);
   blood(j,dir,36);blood(j,V3(0,-1,0),18);gibs(j,8);A.splat(1);an.spurt=5;an.spurtAt=cap;an.lameK=(an.lameK||1)*.55;if(an.alive&&an.roar)an.roar()}
 {const AP=Animal.prototype,_hit=AP.hit,_dmg=AP.damage,_upd=AP.update;
- AP.hit=function(part,dmg,point,dir,o={}){const was=this.alive,R=this.D.r,big=R>.3,heavy=o.wep==='awp'||(o.wep==='pump'&&(o.t||0)<12),g=part==='head'?this.neck:this.body;
+ AP.hit=function(part,dmg,point,dir,o={}){const was=this.alive,R=this.D.r,big=R>.3,heavy=o.wep==='awp'||o.wep==='m99'||(o.wep==='pump'&&(o.t||0)<12),g=part==='head'?this.neck:this.body;
    if(FX.gore&&!this.gone&&o.wep!=='melee'){const k=clamp(R*2.4,.45,1.5);blood(point,dir.clone().negate().add(V3(0,.5,0)).normalize(),14*k);blood(point.clone().addScaledVector(dir,R*1.2),dir,(heavy?30:12)*k);gibs(point,Math.round((heavy?8:o.wep==='m4'?3:1)*k));
      particle(point,dir.clone().multiplyScalar(-.6),{color:FX.bloodHex||0x7d0306,s:.3*k,grow:2,life:.4,g:0,op:.55});
      if(g.parent)fleshWound(this,g,point,dir,clamp(R*(heavy?.26:.12),.02,.16),heavy);
      if(heavy&&part!=='head'&&big)for(const L of this.legs){if(L.off)continue;if(L.kn.getWorldPosition(V3()).distanceTo(point)<R*.7+.15&&Math.random()<.65){severLeg(this,L,dir);break}}
      /* a heavy round takes a bear's head off once it is hurt, or outright with a clean rifle hit */
-     if(part==='head'&&big&&!this.headOff&&(o.wep==='awp'||(heavy&&this.hp<this.D.hp*.6))){this.headOff=true;const j=this.neck.getWorldPosition(V3());W.scene.attach(this.neck);debris(this.neck,dir.clone().multiplyScalar(rnd(2,4)).add(V3(rnd(-1,1),rnd(2,4),rnd(-1,1))),V3(rnd(-7,7),rnd(-7,7),rnd(-7,7)),30,this.D.head,true);
+     if(part==='head'&&big&&!this.headOff&&(o.wep==='awp'||o.wep==='m99'||(heavy&&this.hp<this.D.hp*.6))){this.headOff=true;const j=this.neck.getWorldPosition(V3());W.scene.attach(this.neck);debris(this.neck,dir.clone().multiplyScalar(rnd(2,4)).add(V3(rnd(-1,1),rnd(2,4),rnd(-1,1))),V3(rnd(-7,7),rnd(-7,7),rnd(-7,7)),30,this.D.head,true);
        const cap=new T.Mesh(new T.SphereGeometry(R*.5,10,8),FX.meat);cap.position.copy(this.body.worldToLocal(j.clone()));cap.scale.z=.4;this.body.add(cap);blood(j,dir,50);blood(j,V3(0,1,0),30);gibs(j,16);this.spurt=6;this.spurtAt=cap;dmg=9999}}
    _hit.call(this,part,dmg,point,dir,o);
    if(was&&!this.alive&&FX.gore&&!this.gone){const p=this.root.position,gy=W.ground(p.x,p.z,p.y+.3,.1)+.015;for(let i=0;i<3;i++){decal(V3(p.x+rnd(-R,R)*1.5,gy+i*.001,p.z+rnd(-R,R)*1.5),V3(0,1,0),FX.bloodDecal[i],.3);FX.pools.push({m:FX.decals[FX.decals.length-1],s:.3,t:clamp(R*6,.8,3.6)})}
-     if(heavy){gibs(point,10);blood(this.chest(),V3(0,1,0),30)}if(!this.spurt||this.spurt<2){this.spurt=4;this.spurtAt=this.spurtAt||this.body}}};
+     if(heavy){gibs(point,10);blood(this.chest(),V3(0,1,0),30)}
+     /* a big animal bleeds out where it falls: a wide pool, soaked ground, and with a heavy round what was inside it */
+     if(big){for(let i=0;i<4;i++){decal(V3(p.x+rnd(-R,R)*2,gy+.004+i*.001,p.z+rnd(-R,R)*2),V3(0,1,0),pick(FX.bloodDecal),.4);FX.pools.push({m:FX.decals[FX.decals.length-1],s:.4,t:rnd(2.2,4.4)})}
+       if(heavy){const sd=V3(dir.x,0,dir.z);if(sd.lengthSq()<.01)sd.set(1,0,0);sd.normalize();for(let i=0;i<5;i++){const m=new T.Mesh(new T.TorusGeometry(rnd(.07,.13),.035,6,10),GUT);m.rotation.set(Math.PI/2+rnd(-.2,.2),0,rnd(0,6));m.position.set(p.x+sd.x*(R+.25+i*.12)+rnd(-.15,.15),gy+.03,p.z+sd.z*(R+.25+i*.12)+rnd(-.15,.15));m.scale.y=rnd(.7,1.5);W.scene.add(m);(W.gutBits||(W.gutBits=[])).push(m)}}}if(!this.spurt||this.spurt<2){this.spurt=4;this.spurtAt=this.spurtAt||this.body}}};
  AP.update=function(dt){const hp0=this.D.run,lk=this.lameK||1;if(lk<1){this.D=Object.assign({},this.D,{run:(this.run0||(this.run0=hp0))*lk});this.lameK=1;this.run0=this.run0*lk}_upd.call(this,dt);
    if(FX.gore&&this.alive&&this.bleed&&this.bleed.length&&this.root.visible){const p=this.root.position,l=this.trailP||(this.trailP=p.clone());if(Math.hypot(p.x-l.x,p.z-l.z)>.5){l.copy(p);decal(V3(p.x+rnd(-.2,.2),W.ground(p.x,p.z,p.y+.3,.1)+.013,p.z+rnd(-.2,.2)),V3(0,1,0),pick(FX.bloodDecal),rnd(.12,.4)*clamp(this.D.r*2.5,.5,1.3))}}}}
 
@@ -193,9 +201,10 @@ function craterAt(x,z){for(const c of CRA.list){const d=Math.hypot(x-c.x,z-c.z);
  const _g=World.prototype.ground;World.prototype.ground=function(x,z,feet,r){const y=_g.call(this,x,z,feet,r);if(CRA.list.length){const h=craterAt(x,z);if(h&&y<h.c.y+.3&&y>h.c.y-.25){const t=h.d/h.c.R;return h.c.y-h.c.D*(1-t*t)}}return y};
  const _ray=World.prototype.ray;World.prototype.ray=function(o,d,max){const r=_ray.call(this,o,d,max);if(r&&r.box.ground&&CRA.list.length&&d.y<-.02){const h=craterAt(o.x+d.x*r.t,o.z+d.z*r.t);if(h&&Math.abs(h.c.y)<.3){const t=h.d/h.c.R;r.t=Math.min(max,r.t+h.c.D*(1-t*t)/-d.y*.8)}}return r};
  const _lw=loadWorld;loadWorld=function(n,s){CRA.list.length=0;craterSync();for(const k of ['grass','sidewalk','asphalt','dirt','sand','concrete','yellow','white','wood','tile','carpet'])groundMat(M[k]);if(FX.scorch){groundMat(FX.scorch);groundMat(FX.hole);FX.bloodDecal.forEach(groundMat)}_lw(n,s)}}
-crater=function(p,R){const hit=craterAt(p.x,p.z);let gy;
-  if(hit&&hit.d<hit.c.R*.75){/* a second blast in the same hole digs it wider and deeper */const c=hit.c;gy=c.y;R=Math.min(6.5,Math.max(R,c.R)*1.18);p=V3(c.x,c.y,c.z);W.scene.remove(c.m);c.m.geometry.dispose();for(const k of c.kids)W.scene.remove(k);CRA.list.splice(CRA.list.indexOf(c),1)}
-  else{const save=CRA.list;CRA.list=[];gy=W.ground(p.x,p.z,p.y+.6,.3);CRA.list=save;if(p.y-gy>2.4||(W.lake&&gy<-.01))return}
+crater=function(p,R){R=Math.max(1.1,R);let gy,merged=false;
+  /* craters never overlap: a blast that would cut into an existing hole swallows it and digs one bigger hole instead */
+  for(let it=0;it<8;it++){const c=CRA.list.find(c=>Math.hypot(p.x-c.x,p.z-c.z)<(R+c.R)*1.3);if(!c)break;const d=Math.hypot(p.x-c.x,p.z-c.z);merged=true;gy=c.y;p=V3((p.x*R+c.x*c.R)/(R+c.R),c.y,(p.z*R+c.z*c.R)/(R+c.R));R=Math.min(6.5,Math.max(R,c.R)*1.1+d*.3);W.scene.remove(c.m);c.m.geometry.dispose();for(const k of c.kids)W.scene.remove(k);CRA.list.splice(CRA.list.indexOf(c),1)}
+  if(!merged){const save=CRA.list;CRA.list=[];gy=W.ground(p.x,p.z,p.y+.6,.3);CRA.list=save;if(p.y-gy>2.4||(W.lake&&gy<-.01))return}
   R=Math.max(1.1,R);const D=R*.58;if(!FX.crM)FX.crM=new T.MeshStandardMaterial({map:craterTex(),roughness:1,side:T.DoubleSide});
   const pts=[[.001,-1],[.14,-.985],[.28,-.93],[.42,-.83],[.56,-.69],[.7,-.51],[.82,-.33],[.92,-.15],[.985,-.02],[1.03,.07],[1.12,.11],[1.24,.07],[1.38,.02],[1.5,-.01]].map(q=>new T.Vector2(q[0]*R,q[1]<0?q[1]*D:q[1]*R)),g=new T.LatheGeometry(pts,30),uv=g.attributes.uv,ps=g.attributes.position;
   for(let i=0;i<ps.count;i++){const X=ps.getX(i),Z=ps.getZ(i),rr=Math.hypot(X,Z)/R,k=rr>1.02?1+Math.sin(Math.atan2(Z,X)*6+p.x)*.07+rnd(-.03,.03):1,yj=rr<.9?1+rnd(-.05,.05):1;ps.setXYZ(i,X*k,ps.getY(i)*yj,Z*k);uv.setXY(i,.5+X/(R*3),.5+Z/(R*3))}g.computeVertexNormals();
@@ -222,10 +231,10 @@ function roadBlock(w,x,z,ry){for(const k of [-2.6,0,2.6]){const dx=Math.cos(ry)*
 function flock(w,n,cx,cz,R,lo,hi,col){const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute([0,0,-.2,0,0,.26,1.15,.03,.1, 0,0,.26,0,0,-.2,.5,.02,-.12],3));geo.computeVertexNormals();
   const mat=new T.MeshBasicMaterial({color:col,side:T.DoubleSide,fog:true}),L=new T.InstancedMesh(geo,mat,n),Rr=new T.InstancedMesh(geo,mat,n),B=[];L.frustumCulled=Rr.frustumCulled=false;w.scene.add(L,Rr);
   for(let i=0;i<n;i++)B.push({cx:cx+rnd(-R,R)*.6,cz:cz+rnd(-R,R)*.6,r:rnd(18,R*.6),h:rnd(lo,hi),sp:rnd(7,12)*(Math.random()<.5?1:-1),a:rnd(0,6.28),fl:rnd(5,8),ph:rnd(0,6),s:rnd(.75,1.25),bob:rnd(.5,2)});
-  const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=V3(),sc=V3(),rz=new T.Matrix4(),mir=new T.Matrix4().makeScale(-1,1,1);let t=0;
+  const m=new T.Matrix4(),q=new T.Quaternion(),e=new T.Euler(),p=V3(),sc=V3(),rz=new T.Matrix4(),mir=new T.Matrix4().makeScale(-1,1,1);let t=0;(w.flocks||(w.flocks=[])).push({B,col});
   w.anim.push(dt=>{t+=dt;if(Math.hypot(camera.position.x-cx,camera.position.z-cz)>R*3+400){L.visible=Rr.visible=false;return}L.visible=Rr.visible=true;
     for(let i=0;i<n;i++){const b=B[i];b.a+=b.sp/b.r*dt;const x=b.cx+Math.cos(b.a)*b.r,z=b.cz+Math.sin(b.a)*b.r*.8,y=b.h+Math.sin(t*.3+b.ph)*b.bob*3,dir=Math.sign(b.sp),glide=Math.sin(t*.23+b.ph)>.55,f=glide?.12:Math.sin(t*b.fl+b.ph)*.75;
-      e.set(0,Math.atan2(-Math.sin(b.a)*dir,Math.cos(b.a)*.8*dir),-dir*.3,'YXZ');q.setFromEuler(e);p.set(x,y,z);sc.setScalar(b.s);rz.makeRotationZ(f);
+      e.set(0,Math.atan2(-Math.sin(b.a)*dir,Math.cos(b.a)*.8*dir),-dir*.3,'YXZ');q.setFromEuler(e);p.set(x,y,z);sc.setScalar(b.s);b.x=x;b.y=y;b.z=z;if(b.dead)sc.setScalar(1e-4);rz.makeRotationZ(f);
       m.compose(p,q,sc).multiply(rz);L.setMatrixAt(i,m);m.compose(p,q,sc).multiply(mir).multiply(rz);Rr.setMatrixAt(i,m)}
     L.instanceMatrix.needsUpdate=Rr.instanceMatrix.needsUpdate=true})}
 {const _c=MAPS.city;MAPS.city=function(w,story){_c(w,story);const E=w.R*56+28;
@@ -477,7 +486,7 @@ function fireRocket(from,d){const m=new T.Group(),b=new T.Mesh(new T.CylinderGeo
 function rocketTick(dt){for(let i=ROCKETS.length-1;i>=0;i--){const r=ROCKETS[i];if(r.w!==W){ROCKETS.splice(i,1);continue}r.t+=dt;r.v=Math.min(95,r.v+130*dt);const p=r.m.position,step=r.v*dt;let hit=null;const wr=W.ray(p,r.d,step+.25);if(wr)hit=p.clone().addScaledVector(r.d,Math.max(0,wr.t-.15));
     if(!hit)for(const h of W.humans){if(!h.alive)continue;const c=h.chest(),v=c.clone().sub(p),pr=v.dot(r.d);if(pr>-.5&&pr<step+.6&&v.lengthSq()-pr*pr<.7&&r.t>.04){hit=c;break}}
     if(!hit)for(const c of W.cars){if(c===P.car)continue;const q=c.mesh.position;if(Math.abs(q.x-p.x)<2.2&&Math.abs(q.z-p.z)<2.2&&Math.abs(q.y+1-p.y)<1.6&&r.t>.05){hit=p.clone();break}}
-    if(hit||r.t>7){W.scene.remove(r.m);ROCKETS.splice(i,1);explode((hit||p).clone().setY(Math.max(.3,(hit||p).y)),1.3);continue}
+    if(hit||r.t>7){W.scene.remove(r.m);ROCKETS.splice(i,1);(typeof rocketBoom==='function'?rocketBoom:explode)((hit||p).clone().setY(Math.max(.3,(hit||p).y)),1.3);continue}
     p.addScaledVector(r.d,step);r.d.y-=dt*.012;r.d.normalize();r.m.rotation.z+=dt*9;particle(p.clone().addScaledVector(r.d,-.3),V3(rnd(-.4,.4),rnd(0,.6),rnd(-.4,.4)),{color:0xcfc8be,s:rnd(.25,.5),grow:1.8,life:rnd(.7,1.5),g:-.25,op:.45});
     particle(p.clone().addScaledVector(r.d,-.22),r.d.clone().multiplyScalar(-3),{map:FX.flash,add:true,s:.5,life:.05,g:0})}}
 /* a stun: the body locks up and shakes, sparks crawl over it, and it does no real harm */

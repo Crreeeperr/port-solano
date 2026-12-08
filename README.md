@@ -45,6 +45,23 @@ Everybody finds their way with A* pathfinding over a fine grid, so people go thr
 | C | customize gun |
 | V | flashlight (useful at night) |
 
+## Movement maps
+
+Two timed courses of our own sit with the sandbox maps:
+
+- **surf** (Skyline Drop): eight ramps over the sea. Drop onto a ramp face and hold the strafe key that points into it; gravity does the rest.
+- **bhop** (Back Alley Run): four legs of blocks down a brick alley, each leg with wider gaps than the last. Hold jump to keep your speed, strafe in the air to gain more.
+
+Both have checkpoints, put you back at the last one when you fall, keep your best time in the browser, and restart on Backspace.
+
+## Newer things
+
+- Hands work the gun: reloads and inspections seat magazines, rack slides and charging handles, feed shells, rockets and revolver rounds by hand.
+- The RPG throws you without hurting you (rocket jumping). Sniper rounds pass through people, so one shot can drop several. Birds can be shot down.
+- NPCs plan routes around every piece of scenery, not only walls. A decapitated NPC is dead.
+- The house is destructible and its roof is solid; map edges are real fences rather than invisible walls.
+- 1v1 online tries several routes and relays, retries on its own, and says what went wrong if it cannot connect.
+
 ## Radio
 
 SLNO 99.1 plays your own music. Put audio files in the `music` folder (see `music/README.txt`). Song files are deliberately not part of this repository.

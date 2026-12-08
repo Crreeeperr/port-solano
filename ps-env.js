@@ -49,7 +49,7 @@ function collapse(bl,dirty,from){if(bl.down)return;bl.down=true;for(const b of b
   for(let i=0;i<22;i++)particle(V3(rnd(x0,x1),rnd(.5,bl.h),rnd(z0,z1)),V3(rnd(-1.5,1.5),rnd(.2,1.6),rnd(-1.5,1.5)),{color:0x9a9388,s:rnd(1.5,3.5),grow:2.2,life:rnd(2.5,5),g:-.2,op:.55});
   A.boom&&A.boom(clamp(14/(1+Math.hypot(bl.x-P.pos.x,bl.z-P.pos.z)*.2),.1,.9));G.shake=Math.max(G.shake,clamp(1.2-Math.hypot(bl.x-P.pos.x,bl.z-P.pos.z)/40,0,1))}
 /* an explosion of radius R at p */
-function blast(p,R){if(!W.lh)return;const open=W.name==='city'||W.name==='forest',dirty=new Set(),blds=new Set();let fx=0;
+function blast(p,R){if(!W.lh)return;const open=W.name==='city'||W.name==='forest'||!!W.open,dirty=new Set(),blds=new Set();let fx=0;
   W.near(p.x,p.z,R,b=>{const pc=b.pc;if(!pc||pc.gone)return null;const d=Math.hypot(clamp(p.x,b.x0,b.x1)-p.x,clamp(p.y,b.y0,b.y1)-p.y,clamp(p.z,b.z0,b.z1)-p.z);if(d>R)return null;
     if(pc.glass){breakGlass(b,true);return null}const sx=b.x1-b.x0,sy=b.y1-b.y0,sz=b.z1-b.z0;if(d>R*.7||(!open&&Math.max(sx,sy,sz)>2.6)||Math.max(sx,sz)>19||sy>9||(b.bld&&b.bld.tall))return null;
     breakPiece(pc,p,dirty,fx++<26);if(b.bld)blds.add(b.bld);return null});
@@ -244,11 +244,11 @@ Animal=class{
     /* legs and head are thrown clear */for(const L of this.legs){const g=L.g;W.scene.attach(g);debris(g,V3(rnd(-3,3),rnd(2,5),rnd(-3,3)),V3(rnd(-8,8),rnd(-8,8),rnd(-8,8)),30,.05,true)}W.scene.attach(this.neck);debris(this.neck,V3(rnd(-2,2),rnd(3,6),rnd(-2,2)),V3(rnd(-6,6),rnd(-6,6),rnd(-6,6)),30,this.D.head,true);
     A.splat(1);this.body.visible=false;this.alive=false;this.deadT=0;this.hp=0}
   hit(part,dmg,point,dir,o={}){const big=this.D.r>.2,g=part==='head'?this.neck:this.body;blood(point,dir,big?14:7);A.splat(.4);
-    if(FX.gore&&!this.gone){if(this.nW++<14){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),m=new T.Mesh(FX.woundGeo,FX.woundMat),lp=point.clone().addScaledVector(dir,-.008).applyMatrix4(inv);m.userData.cap=true;m.position.copy(lp);m.quaternion.setFromUnitVectors(V3(0,0,1),dir.clone().negate().transformDirection(inv));m.scale.setScalar(clamp(this.D.r*.09,.012,.035)*(o.wep==='awp'?2:o.wep==='pump'?.8:1.2));g.add(m);this.bleed.push({g,lp,t:rnd(4,9),rate:big?12:6})}
-      if(o.wep==='m4'||o.wep==='awp'||o.wep==='pump')blood(point.clone().addScaledVector(dir,this.D.r*1.6),dir,o.wep==='awp'?24:10);
+    if(FX.gore&&!this.gone){if(this.nW++<14){g.updateMatrixWorld(true);const inv=new T.Matrix4().copy(g.matrixWorld).invert(),m=new T.Mesh(FX.woundGeo,FX.woundMat),lp=point.clone().addScaledVector(dir,-.008).applyMatrix4(inv);m.userData.cap=true;m.position.copy(lp);m.quaternion.setFromUnitVectors(V3(0,0,1),dir.clone().negate().transformDirection(inv));m.scale.setScalar(clamp(this.D.r*.09,.012,.035)*(o.wep==='awp'?2:o.wep==='pump'?.8:1.2));if(this.D.r<=.3)g.add(m);this.bleed.push({g,lp,t:rnd(4,9),rate:big?12:6})}
+      if(o.wep==='m4'||o.wep==='awp'||o.wep==='m99'||o.wep==='pump')blood(point.clone().addScaledVector(dir,this.D.r*1.6),dir,o.wep==='awp'||o.wep==='m99'?24:10);
       /* small animals do not survive a shotgun or a rifle round in one piece; a heavy round to the head takes it off */
-      if((this.D.r<.15&&dmg>40)||(this.D.r<.3&&(o.wep==='awp'||(o.wep==='pump'&&(o.t||0)<7))&&dmg>this.hp)){this.burst(dir);return}
-      if(part==='head'&&!this.headOff&&(o.wep==='awp'||(o.wep==='pump'&&(o.t||0)<8))&&this.D.r<.45){this.headOff=true;const j=this.neck.getWorldPosition(V3());W.scene.attach(this.neck);debris(this.neck,dir.clone().multiplyScalar(rnd(2,4)).add(V3(rnd(-1,1),rnd(2,4),rnd(-1,1))),V3(rnd(-8,8),rnd(-8,8),rnd(-8,8)),30,this.D.head,true);
+      if((this.D.r<.15&&dmg>40)||(this.D.r<.3&&(o.wep==='awp'||o.wep==='m99'||(o.wep==='pump'&&(o.t||0)<7))&&dmg>this.hp)||(o.wep==='m99'&&this.D.r<.3)){this.burst(dir);return}
+      if(part==='head'&&!this.headOff&&(o.wep==='awp'||o.wep==='m99'||(o.wep==='pump'&&(o.t||0)<8))&&this.D.r<.45){this.headOff=true;const j=this.neck.getWorldPosition(V3());W.scene.attach(this.neck);debris(this.neck,dir.clone().multiplyScalar(rnd(2,4)).add(V3(rnd(-1,1),rnd(2,4),rnd(-1,1))),V3(rnd(-8,8),rnd(-8,8),rnd(-8,8)),30,this.D.head,true);
         const cap=new T.Mesh(new T.SphereGeometry(this.D.r*.5,10,8),FX.meat);cap.position.copy(this.body.worldToLocal(j.clone()));cap.scale.z=.4;this.body.add(cap);blood(j,dir,30);gibs(j,8);this.spurt=3.5;this.spurtAt=cap;dmg=9999}}
     this.damage(dmg*(part==='head'?2.5:1),dir)}
   damage(d,dir){if(!this.alive)return;this.hp-=d;if(this.hp<=0){this.alive=false;this.deadT=0;this.fallDir=pick([-1,1]);if(FX.gore&&!this.gone){const p=this.root.position;decal(V3(p.x,p.y+.015,p.z),V3(0,1,0),FX.bloodDecal[0],.3);FX.pools.push({m:FX.decals[FX.decals.length-1],s:.3,t:clamp(this.D.r*5,.5,2.6)})}}
@@ -269,8 +269,10 @@ Animal=class{
     else if(this.mode==='idle'){if(this.t<=0){this.mode='wander';this.t=rnd(3,9);this.yaw+=rnd(-1.6,1.6)}}
     else if(this.mode==='wander'){sp=D.speed;if(this.t<=0){this.mode='idle';this.t=rnd(2,8)}}
     if(lame)sp*=.55;else if(hurt)sp*=.8;
-    if(sp){const nx=pos.x+Math.sin(this.yaw)*sp*dt,nz=pos.z+Math.cos(this.yaw)*sp*dt,lim=W.bound-3,L=W.lake,wet=L&&Math.hypot(nx-L.x,nz-L.z)<L.r-1.5;
-      if(Math.abs(nx)<lim&&Math.abs(nz)<lim&&!wet&&!W.blocked(nx,nz,pos.y,1,Math.max(.25,D.r))){pos.x=nx;pos.z=nz;this.veer=(this.veer||0)*.95}else{sp=0;if(this.mode==='flee')this.veer=(this.veer||0)+pick([-1,1])*.9;else this.yaw+=rnd(1,2.5)}}
+    if(sp){/* feel for a way round whatever is in front: straight on first, then wider and wider to either side */const lim=W.name==='forest'?W.bound-3:W.bound+400,L=W.lake,rr=Math.max(.25,Math.min(D.r,.45)),sd=this.side||(this.side=pick([-1,1]));let done=false;
+      for(const a of [0,.45*sd,-.45*sd,.9*sd,-.9*sd,1.5*sd,-1.5*sd,2.3*sd,-2.3*sd]){const y=this.yaw+a,nx=pos.x+Math.sin(y)*sp*dt,nz=pos.z+Math.cos(y)*sp*dt,ax=pos.x+Math.sin(y)*(rr+.5),az=pos.z+Math.cos(y)*(rr+.5);
+        if(Math.abs(nx)>lim||Math.abs(nz)>lim||(L&&Math.hypot(nx-L.x,nz-L.z)<L.r-1.5)||W.blocked(nx,nz,pos.y,1,rr)||(a&&W.blocked(ax,az,pos.y,1,rr)))continue;pos.x=nx;pos.z=nz;if(a){this.yaw=y;if(this.mode==='flee')this.veer=clamp((this.veer||0)+a*.5,-2.4,2.4);if(Math.abs(a)>1.4)this.side=-sd}else this.veer=(this.veer||0)*.97;done=true;break}
+      if(!done){sp=0;this.side=-sd;if(this.mode==='flee')this.veer=(this.veer||0)+sd*1.2;else this.yaw+=rnd(1,2.5)}}
     let dy=this.yaw-r.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));r.rotation.y+=dy*Math.min(1,dt*6);pos.y=lerp(pos.y,W.ground(pos.x,pos.z,pos.y+.3,.2),Math.min(1,dt*12));
     /* the cycle advances exactly as fast as the planted feet need, so nothing slides or floats */
     const fast=sp>D.speed*2.2,A=fast?D.RA:D.A,duty=fast?(D.hop?.3:.36):.64,len=this.U+this.Lw;if(sp)this.walk+=dt*sp*duty/(2*Math.sin(A)*len);

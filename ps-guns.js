@@ -281,10 +281,16 @@ function buildGunFull(id,c){
    prof(g,[[.086,.024],[.184,.024],[.19,.03],[.19,.063],[.186,.068],[.086,.068]],.022,st,.006);tube(g,.0068,.004,GM.dark,0,by,-.1935);                                           /* barrel with full underlug */
    for(const sx of [-1,1])for(const f of [.168,.18])bx(g,.0045,.003,.0075,GM.dark,sx*.0068,.0708,-f,0,0,-sx*.55);                                                                 /* compensator ports */
    for(let k=0;k<9;k++)bx(g,.0075,.0012,.003,GM.dark,0,.0731,-.094-k*.0068);                                                                                                       /* rib serrations */
-   const cyl=new T.Group();cyl.position.set(0,cy,-.0455);cyl.userData.isCyl=true;g.add(cyl);u.cyl=cyl;part(cyl,new T.CylinderGeometry(.0245,.0245,.06,30),st,0,0,0,Math.PI/2);
-   for(let k=0;k<5;k++){const a=k/5*6.2832,b=a+.6283,sx=Math.sin(a)*.0165,sy=Math.cos(a)*.0165;part(cyl,new T.CylinderGeometry(.0066,.0066,.0612,12),GM.dark,sx,sy,0,Math.PI/2);part(cyl,new T.CylinderGeometry(.0074,.0074,.002,14),GM.brass,sx,sy,.0306,Math.PI/2);
-     part(cyl,new T.CylinderGeometry(.0026,.0026,.0024,8),GM.steel,sx,sy,.0312,Math.PI/2);bx(cyl,.0125,.0012,.032,GM.steel,Math.sin(b)*.0242,Math.cos(b)*.0242,-.014,0,0,-b);bx(cyl,.004,.0012,.005,GM.dark,Math.sin(a)*.0242,Math.cos(a)*.0242,.022,0,0,-a)}
-   part(cyl,new T.CylinderGeometry(.006,.006,.003,12),GM.steel,0,0,.031,Math.PI/2);u.crane=bx(g,.008,.022,.006,st,-.006,.02,-.0795);                                                /* ejector star, crane */
+   /* the cylinder hangs on a crane (yoke) pivoted low on the left of the frame; the whole arm swings out with it. Centre pin into the recoil shield, ejector rod into the underlug */
+   const arm=new T.Group();arm.position.set(-.006,.011,-.0455);g.add(arm);u.cylArm=arm;
+   const cyl=new T.Group();cyl.position.set(.006,cy-.011,0);cyl.userData.isCyl=true;arm.add(cyl);u.cyl=cyl;part(cyl,new T.CylinderGeometry(.0262,.0262,.064,30),st,0,0,0,Math.PI/2);u.rounds=[];
+   for(let k=0;k<5;k++){const a=k/5*6.2832,b=a+.6283,sx=Math.sin(a)*.0175,sy=Math.cos(a)*.0175;part(cyl,new T.CylinderGeometry(.0066,.0066,.0652,12),GM.dark,sx,sy,0,Math.PI/2);
+     const rd=new T.Group();rd.position.set(sx,sy,0);cyl.add(rd);u.rounds.push(rd);part(rd,new T.CylinderGeometry(.0074,.0074,.002,14),GM.brass,0,0,.0326,Math.PI/2);part(rd,new T.CylinderGeometry(.0026,.0026,.0024,8),GM.steel,0,0,.0332,Math.PI/2);part(rd,new T.CylinderGeometry(.0062,.0062,.04,10),GM.brass,0,0,.012,Math.PI/2);
+     bx(cyl,.0125,.0012,.034,GM.steel,Math.sin(b)*.0259,Math.cos(b)*.0259,-.015,0,0,-b);bx(cyl,.004,.0012,.005,GM.dark,Math.sin(a)*.0259,Math.cos(a)*.0259,.024,0,0,-a)}
+   u.star=part(cyl,new T.CylinderGeometry(.0085,.0085,.003,5),GM.steel,0,0,.033,Math.PI/2);                                                                                      /* ejector star */
+   u.rod=new T.Group();cyl.add(u.rod);tube(u.rod,.0032,.05,GM.steel,0,0,-.056);tube(u.rod,.0046,.008,GM.steel,0,0,-.079);tube(cyl,.0034,.01,GM.steel,0,0,.037);                  /* ejector rod with its knurled tip, centre pin */
+   u.crane=bx(arm,.0075,.032,.0055,st,.003,.012,-.0352);tube(arm,.0044,.034,st,0,0,-.05);                                                                                         /* crane arm and yoke barrel */
+   part(g,new T.CylinderGeometry(.0235,.0235,.003,24),st,0,cy,-.0118,Math.PI/2);tube(g,.0088,.006,st,0,by,-.0822);                                                                /* recoil shield, forcing cone */
    prof(g,[[-.03,.048],[-.034,.063],[-.05,.068],[-.056,.064],[-.044,.058],[-.04,.044]],.007,st,.001);bx(g,.003,.007,.012,st,-.0112,.04,.006);                                     /* hammer spur, thumb latch */
    prof(g,[[-.064,.012],[-.012,-.012],[-.002,-.036],[-.01,-.05],[-.006,-.064],[-.016,-.08],[-.012,-.094],[-.024,-.112],[-.032,-.128],[-.085,-.122],[-.088,-.09],[-.078,-.04],[-.068,-.004]],.03,M.rubber,.007);   /* finger-groove rubber grip */
    for(const sx of [-1,1])knob(g,.004,.002,SS,sx*.0152,-.07,.05,true);
