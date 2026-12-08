@@ -412,20 +412,27 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
    else{let c='#8a8a8a';for(const r of STK_RULE)if(r[0].test(n)){if(typeof r[2]==='string'&&r[2][0]==='#')c=r[2];else c={concrete:'#8f8f8a',asphalt:'#3c3d40',brick:'#8a4a3a'}[r[2]]||c;break}o.color=new T.Color(c).convertSRGBToLinear()}
    /* many of the map's walls and buildings are one-sided shells: draw both faces so nothing vanishes from behind */o.side=T.DoubleSide;o.shadowSide=T.DoubleSide;
    return new T.MeshStandardMaterial(o)}
- function stkReal(w){const{j,b}=STK.data,tl=new T.TextureLoader(),mats=j.mats.map(m=>stkRealMat(m,tl)),two=mats.map(()=>null),by=j.meshes.map(()=>[[],[]]),M4=new T.Matrix4();
-   for(const B of j.inst){const det=B[1]*(B[5]*B[9]-B[6]*B[8])-B[2]*(B[4]*B[9]-B[6]*B[7])+B[3]*(B[4]*B[8]-B[5]*B[7]);by[B[0]][det<0?1:0].push(B)}
-   for(const m of w.stkStand||[]){w.scene.remove(m);m.geometry.dispose()}w.stkStand=[];let tris=0;
-   j.meshes.forEach((me,k)=>{if(!by[k][0].length&&!by[k][1].length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(b,me.p,me.v*3),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(b,me.u,me.v*2),2));
-     const src=me.w===4?new Uint32Array(b,me.x,me.i):new Uint16Array(b,me.x,me.i),ix=new (me.w===4?Uint32Array:Uint16Array)(me.i);/* the up axis was swapped on the way in, which turns every triangle over */for(let i=0;i<me.i;i+=3){ix[i]=src[i];ix[i+1]=src[i+2];ix[i+2]=src[i+1]}
-     g.setIndex(new T.BufferAttribute(ix,1));me.g.forEach((gr,gi)=>g.addGroup(gr[1],gr[2],gi));g.computeVertexNormals();g.computeBoundingSphere();const flat=STK_FLAT.test(me.n),cast=me.i/3<=700&&!flat&&!/Vista|Grass|Trash/.test(me.n);
-     for(const side of [0,1]){const L=by[k][side];if(!L.length)continue;const mm=me.g.map(gr=>{if(!side)return mats[gr[0]];if(!two[gr[0]]){two[gr[0]]=mats[gr[0]].clone();two[gr[0]].side=T.DoubleSide}return two[gr[0]]}),im=new T.InstancedMesh(g,mm,L.length);
-       L.forEach((B,i)=>{const s=flat?8:1;M4.set(B[1]*s,B[2],B[3],B[10],B[4]*s,B[5],B[6],B[11],B[7]*s,B[8],B[9],B[12],0,0,0,1);im.setMatrixAt(i,M4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.castShadow=cast;im.receiveShadow=!flat;w.scene.add(im);tris+=me.i/3*L.length}});
-   w.stk.real=true;w.stk.tris=tris}
+ function stkGeo(b,me,flat){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(b,me.p,me.v*3),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(b,me.u,me.v*2),2));
+   const src=me.w===4?new Uint32Array(b,me.x,me.i):new Uint16Array(b,me.x,me.i),ix=new (me.w===4?Uint32Array:Uint16Array)(me.i);/* the up axis was swapped on the way in, which turns every triangle over */for(let i=0;i<me.i;i+=3){ix[i]=src[i];ix[i+1]=src[i+2];ix[i+2]=src[i+1]}
+   g.setIndex(new T.BufferAttribute(ix,1));me.g.forEach((gr,gi)=>g.addGroup(gr[1],gr[2],gi));g.computeVertexNormals();g.computeBoundingSphere();return g}
+ /* Drawn in blocks of 18 to 36 m so whatever is behind you or off screen is skipped, and heavy models switch to a lighter version of themselves in two steps, past about 24 m and 52 m. */
+ function stkReal(w){const{j,b}=STK.data,tl=new T.TextureLoader(),mats=j.mats.map(m=>stkRealMat(m,tl)),by=j.meshes.map(()=>new Map()),M4=new T.Matrix4(),CELL=36,lods=[];
+   for(const B of j.inst){const C=j.meshes[B[0]].l?18:CELL,k=Math.floor(B[10]/C)+','+Math.floor(B[12]/C),m=by[B[0]];if(!m.has(k))m.set(k,[]);m.get(k).push(B)}
+   for(const m of w.stkStand||[]){w.scene.remove(m);m.geometry.dispose()}w.stkStand=[];let tris=0,far=0,objs=0;
+   j.meshes.forEach((me,k)=>{if(!by[k].size)return;const flat=STK_FLAT.test(me.n),hi=stkGeo(b,me,flat),ok=!/^ground$|Office|Sidewalk|Fence|Column|Frame_Set|landscape/.test(me.n),lo=me.l&&ok?stkGeo(b,me.l,flat):null,lo2=me.l2&&ok?stkGeo(b,me.l2,flat):null,cast=me.i/3<=700&&!flat&&!/Vista|Grass|Trash/.test(me.n),R=hi.boundingSphere.radius+hi.boundingSphere.center.length(),mm=me.g.map(gr=>mats[gr[0]]);
+     for(const L of by[k].values()){let cx=0,cy=0,cz=0,r=0,sm=0;for(const B of L){cx+=B[10];cy+=B[11];cz+=B[12]}cx/=L.length;cy/=L.length;cz/=L.length;
+       for(const B of L){const s=Math.max(Math.hypot(B[1],B[4],B[7])*(flat?8:1),Math.hypot(B[2],B[5],B[8]),Math.hypot(B[3],B[6],B[9]));sm=Math.max(sm,s);r=Math.max(r,Math.hypot(B[10]-cx,B[11]-cy,B[12]-cz)+R*s)}
+       const sph=new T.Sphere(new T.Vector3(cx,cy,cz),r),mk=(geo,m3)=>{const g=new T.BufferGeometry();g.attributes=geo.attributes;g.index=geo.index;g.groups=geo.groups;g.boundingSphere=sph;const im=new T.InstancedMesh(g,m3,L.length);
+           L.forEach((B,i)=>{const s=flat?8:1;M4.set(B[1]*s,B[2],B[3],B[10],B[4]*s,B[5],B[6],B[11],B[7]*s,B[8],B[9],B[12],0,0,0,1);im.setMatrixAt(i,M4)});im.instanceMatrix.needsUpdate=true;im.castShadow=cast;im.receiveShadow=!flat;im.matrixAutoUpdate=false;w.scene.add(im);objs++;return im},
+         a=mk(hi,mm),small=R*sm<.7&&!flat;tris+=me.i/3*L.length;
+       if(lo){const c=mk(lo,me.l.g.map(gr=>mats[gr[0]])),c2=lo2?mk(lo2,me.l2.g.map(gr=>mats[gr[0]])):null;c.visible=false;c.castShadow=false;if(c2){c2.visible=false;c2.castShadow=false}far+=(lo2?me.l2:me.l).i/3*L.length;lods.push([sph,a,c,c2,small])}else{far+=me.i/3*L.length;if(small)lods.push([sph,a,null,null,true])}}});
+   w.anim.push(()=>{const p=P.pos;for(const[s,a,c,c2,small]of lods){const d=Math.hypot(p.x-s.center.x,p.y-s.center.y,p.z-s.center.z)-s.radius,gone=small&&d>60,lv=gone?-1:!c||d<24?0:!c2||d<52?1:2;a.visible=lv===0;if(c)c.visible=lv===1;if(c2)c2.visible=lv===2}});
+   w.stk.real=true;w.stk.tris=tris;w.stk.far=far;w.stk.objs=objs}
  MAPS['arena-stockpile']=function(w){seed=733;const D=STOCK;w.stkStand=[];lighting(w,{key:'city',sun:[.45,.8,.3],top:'#5b8fc7',hor:'#d9dde0',sunCol:0xfff2dc,sunI:1.25,hemiTop:0xdfe6ee,hemiBot:0x6e6a62,hemi:.85,fog:'#b9c4cc',density:.0035,shadowR:55});w.bound=120;
   const mats=D.mats.map(stkMat),acc=mats.map(()=>({p:[],i:[],n:[],u:[]})),c8=new Float64Array(24);let nCol=0;
   const corners=(B,cx,cy,cz,hx,hy,hz)=>{for(let k=0;k<8;k++){const x=cx+(k&4?hx:-hx),y=cy+(k&2?hy:-hy),z=cz+(k&1?hz:-hz);c8[k*3]=B[1]*x+B[2]*y+B[3]*z+B[10];c8[k*3+1]=B[4]*x+B[5]*y+B[6]*z+B[11];c8[k*3+2]=B[7]*x+B[8]*y+B[9]*z+B[12]}};
   const aabb=()=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<24;k+=3){const x=c8[k],y=c8[k+1],z=c8[k+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}return[x0,x1,y0,y1,z0,z1]};
-  const col=(b,metal)=>{if(b[2]>9||b[3]<-.05)return;const dx=b[1]-b[0],dy=b[3]-b[2],dz=b[5]-b[4];if(Math.max(dx,dy,dz)<.14)return;w.collide((b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2,Math.max(dx,.06),Math.max(dy,.04),Math.max(dz,.06),!!metal);nCol++};
+  const col=(b,metal)=>{if(D.col)return;if(b[2]>9||b[3]<-.05)return;const dx=b[1]-b[0],dy=b[3]-b[2],dz=b[5]-b[4];if(Math.max(dx,dy,dz)<.14)return;w.collide((b[0]+b[1])/2,(b[2]+b[3])/2,(b[4]+b[5])/2,Math.max(dx,.06),Math.max(dy,.04),Math.max(dz,.06),!!metal);nCol++};
   /* a collider for one box part; long parts sitting at an angle are cut into short pieces so the boxes hug them */
   const colPart=(B,cx,cy,cz,hx,hy,hz,metal)=>{corners(B,cx,cy,cz,hx,hy,hz);const b=aabb(),sc=Math.cbrt(Math.abs(B[14])),vol=8*hx*hy*hz*Math.abs(B[14]),bv=(b[1]-b[0])*(b[3]-b[2])*(b[5]-b[4]),h=[hx,hy,hz],ax=hx>=hy&&hx>=hz?0:hy>=hz?1:2,len=2*h[ax]*sc;
     if(bv<2.2*Math.max(vol,1e-4)||len<1.4)return col(b,metal);const n=Math.min(40,Math.ceil(len/.7)),c=[cx,cy,cz],hh=h.slice();hh[ax]=h[ax]/n;for(let k=0;k<n;k++){const cc=c.slice();cc[ax]=c[ax]-h[ax]+hh[ax]*(2*k+1);corners(B,cc[0],cc[1],cc[2],hh[0],hh[1],hh[2]);col(aabb(),metal)}};
@@ -447,6 +454,7 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
     if(!b.length)continue;const big=X1-X0>3.2||Z1-Z0>3.2||Y1-Y0>4;
     if(!big){if(Math.max(X1-X0,Y1-Y0,Z1-Z0)>.3)col([X0,X1,Y0,Y1,Z0,Z1],metal)}
     else for(let k=0;k<b.length;k+=8){if(mats[b[k+1]].thin&&false)continue;colPart(B,b[k+2],b[k+3],b[k+4],b[k+5]/2,b[k+6]/2,b[k+7]/2,mats[b[k+1]].metal)}}
+  if(D.col){/* hitboxes fitted to the real models */const s=atob(D.col.b64),A=new Int16Array(D.col.n*6),u=new Uint8Array(A.buffer);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);for(let i=0;i<D.col.n;i++){const k=i*6,x0=A[k]/100,x1=A[k+1]/100,y0=A[k+2]/100,y1=A[k+3]/100,z0=A[k+4]/100,z1=A[k+5]/100;w.collide((x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,z1-z0,i>=D.col.plain);nCol++}}
   if(STK.state!==2)mats.forEach((mt,i)=>{const a=acc[i];if(!a.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(a.p),3));
     if(a.n.length){g.setAttribute('normal',new T.BufferAttribute(new Float32Array(a.n),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(a.u),2))}else g.setIndex(new T.BufferAttribute(new Uint32Array(a.i),1));
     g.computeBoundingSphere();const m=new T.Mesh(g,mt.m);m.castShadow=!!mt.sh;m.receiveShadow=true;w.scene.add(m);w.stkStand.push(m)});
