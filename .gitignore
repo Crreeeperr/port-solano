@@ -5,3 +5,6 @@ music/*.ogg
 music/*.wav
 music/*.flac
 .claude/
+
+# The Stockpile models and textures are third-party assets: kept local until publishing them is settled
+stockpile/

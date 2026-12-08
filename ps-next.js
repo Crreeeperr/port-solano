@@ -340,21 +340,34 @@ MAPS.bhop=function(w){seed=517;lighting(w,{key:'city',sun:[.25,.5,.6],top:'#1c24
     p=endC.clone()}
   B(0,10,5.2,5,1.2,.2,neon[0],nc);w.spawnAt.set(0,3,1)};
 /* the buttons, and the rules of a run */
-try{const box=$('maps');if(box)for(const[n,l]of [['surf','surf'],['bhop','bhop']]){const b=document.createElement('button');b.className='big';b.textContent=l;b.title=n==='surf'?'Surf · Skyline Drop':'Bhop · Back Alley Run';b.onclick=()=>{A.init();startSandbox(n)};box.insertBefore(b,box.querySelector('p'))}}catch(e){}
+try{const box=$('maps');if(box)for(const[n,l]of [['surf','surf'],['bhop','bhop']]){const b=document.createElement('button');b.className='big';b.textContent=l;b.title=n==='surf'?'Surf · Skyline Drop':'Bhop · Back Alley Run';b.onclick=()=>{A.init();startSandbox(n)};box.insertBefore(b,box.querySelector('p'))}if(box){const b=document.createElement('button');b.className='big';b.textContent='Surf / bhop times';b.onclick=()=>runBoard();box.insertBefore(b,box.querySelector('p'))}}catch(e){}
 function runReset(R,full){const s=full||R.cp<0?R.start:R.cps[R.cp];if(!s)return;P.pos.set(s.x,s.y+.05,s.z);P.vx=P.vz=P.vy=0;P.yaw=-s.yaw;P.pitch=0;P.onGround=true;if(full){R.cp=-1;R.t=0;R.going=false;R.done=false}}
 function runTick(R,dt){const p=P.pos,S=R.start;if(!S)return;if(!R.clr){R.clr=true;/* nobody to shoot here: the practice dummies stay home */try{for(const h of W.humans.slice())if(h.kind==='dummy')removeHuman(h)}catch(e){}}const ds=Math.hypot(p.x-S.x,p.z-S.z);
   if(!R.done){if(!R.going&&ds>S.r+.2&&(R.cp>=0||p.y<S.y+3)){R.going=true;if(R.cp<0)R.t=0}if(R.going)R.t+=dt;
     for(let i=R.cp+1;i<R.cps.length;i++){const c=R.cps[i];if(Math.hypot(p.x-c.x,p.z-c.z)<c.r&&Math.abs(p.y-c.y)<1.6){R.cp=i;try{toast('Checkpoint '+(i+1)+' of '+R.cps.length+' · '+R.t.toFixed(1)+' s');A.tone({f:660,to:990,dur:.14,gain:.08,wet:false})}catch(e){}}}
-    const E=R.end;if(E&&R.going&&R.cp>=R.cps.length-1&&Math.hypot(p.x-E.x,p.z-E.z)<E.r&&Math.abs(p.y-E.y)<1.6){R.done=true;R.going=false;const b=RUNX.best[R.kind],rec=!b||R.t<b;if(rec){RUNX.best[R.kind]=+R.t.toFixed(2);try{localStorage.setItem('ps_runs',JSON.stringify(RUNX.best))}catch(e){}}
-      try{banner((rec?'New best · ':'Finished · ')+R.t.toFixed(2)+' s',3.5);A.tone({f:520,to:1040,dur:.3,gain:.1,wet:false});if(typeof achieve==='function')achieve(R.kind==='surf'?'surfer':'hopper')}catch(e){}}}
+    const E=R.end;if(E&&R.going&&Math.hypot(p.x-E.x,p.z-E.z)<E.r&&Math.abs(p.y-E.y)<1.6){R.done=true;R.going=false;P.vx=P.vz=0;const t=+R.t.toFixed(2),b=RUNX.best[R.kind],rec=!b||t<b;if(rec){RUNX.best[R.kind]=t;try{localStorage.setItem('ps_runs',JSON.stringify(RUNX.best))}catch(e){}}
+      try{if(typeof LB!=='undefined')LB.submit(R.kind,t)}catch(e){}
+      try{banner((rec?'New best · ':'Finished · ')+t.toFixed(2)+' s',2.2);A.tone({f:520,to:1040,dur:.3,gain:.1,wet:false});if(typeof achieve==='function')achieve(R.kind==='surf'?'surfer':'hopper')}catch(e){}
+      const run=G.run;setTimeout(()=>{if(run===G.run&&W&&W.run===R&&R.done)runBoard(R.kind,t)},1300)}}
   /* into the water, or the bottom of the alley: back to the last checkpoint */
   if(p.y<R.killY||(R.pit&&P.onGround&&p.y<R.pit)){runReset(R,false);try{A.tone({f:300,to:160,dur:.18,gain:.08,wet:false})}catch(e){}}
   RUNX.hudT-=dt;if(RUNX.hudT<=0){RUNX.hudT=.1;const b=RUNX.best[R.kind];try{objective(R.title,(R.done?'Finished in ':R.going?'':'Leave the pad to start · ')+(R.going||R.done?R.t.toFixed(1)+' s':'')+(b?'  ·  best '+b.toFixed(2)+' s':'')+'  ·  '+Math.round(Math.hypot(P.vx,P.vz)*3.6)+' km/h  ·  Backspace restarts')}catch(e){}}}
-function surfClip(R){const p=P.pos,r=.36;let hit=false;for(let it=0;it<2;it++)for(const f of R.faces){const rx=p.x-f.o.x,ry=p.y+r-f.o.y,rz=p.z-f.o.z,a=rx*f.u.x+ry*f.u.y+rz*f.u.z;if(a<-.4||a>f.L+.4)continue;const b=rx*f.v.x+ry*f.v.y+rz*f.v.z;if(b<-.5||b>f.Wd+.3)continue;
-      const d=rx*f.n.x+ry*f.n.y+rz*f.n.z;if(d>=r||d<-1.6)continue;const push=r-d;p.x+=f.n.x*push;p.y+=f.n.y*push;p.z+=f.n.z*push;const vn=P.vx*f.n.x+P.vy*f.n.y+P.vz*f.n.z;if(vn<0){P.vx-=f.n.x*vn;P.vy-=f.n.y*vn;P.vz-=f.n.z*vn}hit=true}
-  if(hit){P.onGround=false;RUNX.surfT=.12}}
+const RUN_NAMES={surf:'Surf · Skyline Drop',bhop:'Bhop · Back Alley Run'};
+function runBoard(kind,t){if(typeof LB==='undefined')return;let e=$('lb');if(!e){e=document.createElement('div');e.id='lb';($('menu')||document.body).parentNode.appendChild(e)}const inRun=t!=null&&W&&W.run&&G.mode!=='menu';
+  const esc=v=>String(v==null?'?':v).replace(/[<>&"]/g,'').slice(0,16),close=()=>{e.style.display='none';if(G.panel==='runlb')G.panel=null};
+  const draw=()=>{let h='<h2>'+(inRun?'Finished · '+fmtT(t):'Surf and bhop · fastest runs')+'</h2><p style="opacity:.75;max-width:720px">The clock starts when you leave the first pad and stops on the last one. '+(LB.url?'Showing the shared board.':'Times are saved on this computer.')+'</p><p><label>Name on the board <input id="lbn" maxlength="16" value="'+esc(LB.name||'')+'"></label> <button id="lbs">Save</button> '+(inRun?'<button id="lbr" class="on">Run again</button> <button id="lbm">Main menu</button>':'<button id="lbx" class="on">Close</button>')+'</p><div class="cols">';
+    for(const m of (inRun?[kind]:['surf','bhop'])){h+='<div><h3>'+RUN_NAMES[m]+'</h3><table><tr><th>#</th><th>Name</th><th>Time</th></tr>';const rows=LB.rows(m);if(!rows.length)h+='<tr><td colspan="3" style="opacity:.6">No runs yet</td></tr>';let marked=false;
+      rows.forEach((r,i)=>{const mine=r.me&&inRun&&!marked&&Math.abs(r.t-t)<.006;if(mine)marked=true;h+='<tr class="'+(r.me?'me':'')+'"><td>'+(i+1)+'</td><td>'+esc(r.name)+(mine?' ◀ this run':'')+'</td><td>'+fmtT(r.t)+'</td></tr>'});h+='</table></div>'}
+    e.innerHTML=h+'</div>';const x=$('lbx');if(x)x.onclick=close;const r=$('lbr');if(r)r.onclick=()=>{close();if(W&&W.run)runReset(W.run,true);try{lock()}catch(er){}};const mm=$('lbm');if(mm)mm.onclick=()=>{close();showMenu()};
+    $('lbs').onclick=()=>{const old=LB.name;LB.name=$('lbn').value.trim();store.set('lbName',LB.name);/* runs already on this computer's board take the new name */for(const m of ['surf','bhop'])for(const r of LB.local[m]||[])if(r.me)r.name=LB.name||'You';store.set('lbLocal',LB.local);(old&&LB.name&&old!==LB.name&&LB.rename?LB.rename(old):Promise.resolve()).then(()=>Promise.all(['surf','bhop'].map(m=>LB.pull(m)))).then(draw)}};
+  if(inRun){G.panel='runlb';try{unlock()}catch(er){}}e.style.display='block';draw();if(LB.url)Promise.all(['surf','bhop'].map(m=>LB.pull(m))).then(draw)}
+function surfClip(R,dt){const p=P.pos,r=.36;let hit=false,face=null;for(let it=0;it<2;it++)for(const f of R.faces){const rx=p.x-f.o.x,ry=p.y+r-f.o.y,rz=p.z-f.o.z,/* the face is a parallelogram: its two edges are not square to each other, so solve for the position along each */pu=rx*f.u.x+ry*f.u.y+rz*f.u.z,pv=rx*f.v.x+ry*f.v.y+rz*f.v.z,c=f.uv==null?(f.uv=f.u.dot(f.v)):f.uv,a=(pu-c*pv)/(1-c*c);if(a<-.4||a>f.L+.4)continue;const b=(pv-c*pu)/(1-c*c);if(b<-.5||b>f.Wd+.3)continue;
+      const d=rx*f.n.x+ry*f.n.y+rz*f.n.z;if(d>=r||d<-1.6)continue;const push=r-d;p.x+=f.n.x*push;p.y+=f.n.y*push;p.z+=f.n.z*push;const vn=P.vx*f.n.x+P.vy*f.n.y+P.vz*f.n.z;if(vn<0){P.vx-=f.n.x*vn;P.vy-=f.n.y*vn;P.vz-=f.n.z*vn}hit=true;face=f}
+  if(hit){P.onGround=false;RUNX.surfT=.12;const k=G.keys,fw=(k.KeyW?1:0)-(k.KeyS?1:0),rt=(k.KeyD?1:0)-(k.KeyA?1:0),wx=-Math.sin(P.yaw)*fw+Math.cos(P.yaw)*rt,wz=-Math.cos(P.yaw)*fw-Math.sin(P.yaw)*rt,wl=Math.hypot(wx,wz),nl=Math.hypot(face.n.x,face.n.z)||1,off=wl?(wx*face.n.x+wz*face.n.z)/(wl*nl):0;
+    /* off > 0 means steering away from the ramp, which lets go of it */if(off<.35){/* straight down the face, square to the ridge */let v=face.dn;if(!v){v=face.dn=V3().crossVectors(face.n,face.u).normalize();if(v.y>0)v.negate()}const vv=P.vx*v.x+P.vy*v.y+P.vz*v.z;if(vv>0){const cut=Math.min(vv,vv*(1-Math.exp(-9*(dt||.016)))+15*(dt||.016)*-v.y);P.vx-=v.x*cut;P.vy-=v.y*cut;P.vz-=v.z*cut}}
+    if(!RUNX.hint){RUNX.hint=true;try{toast('Surfing: you ride the ramp on your own. Hold A or D toward it to climb, away from it to drop off, and steer with the mouse.')}catch(e){}}}}
 if(typeof ACH!=='undefined'){ACH.push(['surfer','Sea legs','Finish the surf course']);ACH.push(['hopper','Alley cat','Finish the bhop course'])}
-{const _mp=movePlayer;movePlayer=function(dt){const R=W&&W.run;if(!R||P.car||(typeof CH!=='undefined'&&CH.fly&&G.mode==='sandbox'))return _mp(dt);RUNX.on=true;try{_mp(dt)}finally{RUNX.on=false}if(R.faces)surfClip(R);runTick(R,dt)};
+{const _mp=movePlayer;movePlayer=function(dt){const R=W&&W.run;if(!R||P.car||(typeof CH!=='undefined'&&CH.fly&&G.mode==='sandbox'))return _mp(dt);if(R.done){P.vx=P.vz=0;P.vy=Math.min(P.vy,0)}RUNX.on=true;try{_mp(dt)}finally{RUNX.on=false}if(R.faces)surfClip(R,dt);runTick(R,dt)};
  const _h=hurtPlayer;hurtPlayer=function(d){if(RUNX.on&&W&&W.noFall)return;return _h(d)};
  addEventListener('keydown',e=>{if(e.code==='Backspace'&&W&&W.run&&G.mode!=='menu'&&!G.panel&&!G.paused){runReset(W.run,true);e.preventDefault()}})}
 
@@ -386,7 +399,28 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
     if(k==='e')return{m:new T.MeshStandardMaterial({color:0xffffff,emissive:new T.Color(r[2]),emissiveIntensity:.9,flatShading:true})};
     return{m:flat(r[2],r[3]==null?.7:r[3],r[4]||0,{flatShading:true}),metal:(r[4]||0)>.35}}}
  const STK_Q=[[5,4,6,7],[0,1,3,2],[3,7,6,2],[0,4,5,1],[1,5,7,3],[4,0,2,6]],STK_LAD=[[13.38,.64,-13.4],[-9.48,.84,-44.69],[17.5,1,-2.93],[14.93,1,-7.45]];
- MAPS['arena-stockpile']=function(w){seed=733;const D=STOCK;lighting(w,{key:'city',sun:[.45,.8,.3],top:'#5b8fc7',hor:'#d9dde0',sunCol:0xfff2dc,sunI:1.25,hemiTop:0xdfe6ee,hemiBot:0x6e6a62,hemi:.85,fog:'#b9c4cc',density:.0035,shadowR:55});w.bound=120;
+ /* the real thing: the map's own meshes and textures (stockpile/map.json, map.bin, tex/), drawn as instances. They load in the background;
+    until they are in (or if they are missing) the box stand-ins above are shown. Collision is the same either way. */
+ const STK={state:0,p:null,data:null};
+ function stkLoad(){if(STK.p)return STK.p;STK.state=1;return STK.p=Promise.all([fetch('stockpile/map.json').then(r=>{if(!r.ok)throw 0;return r.json()}),fetch('stockpile/map.bin').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()})]).then(([j,b])=>{STK.data={j,b};STK.state=2}).catch(()=>{STK.state=-1})}
+ const STK_TINT=[[/Slate.*Yellow/,'#f2c230'],[/Slate.*Blue/,'#3f78c0'],[/Slate.*Green/,'#4f9a62'],[/Slate_01_Black/,'#3a3a3c'],[/Pipes_01_Red/,'#d23a30'],[/Frames_01_Dark|Base_01_Black/,'#5a5a5a']],STK_DECAL=/arrow|orange|line_|mark_|catmat|^sign|Decal|Tire_Marks|White_Mat|Ground_Trash/,STK_FLAT=/^(arrow|asign|bsign|line|mark|catgraf|logo|logo2|white|white1|tires|grounddecal)$/;
+ function stkRealMat(m,tl){const n=m.n,o={roughness:.82,metalness:/Metal|Frames|Fence|Pipe|Barrel|Gastanker|ForkLift|Stair|Railing|Aircond|KA47|Rack/.test(n)?.45:0};
+   if(m.t){const tx=tl.load('stockpile/tex/'+encodeURIComponent(m.t));tx.encoding=T.sRGBEncoding;tx.wrapS=tx.wrapT=T.RepeatWrapping;tx.anisotropy=4;o.map=tx;for(const[re,c]of STK_TINT)if(re.test(n)){o.color=new T.Color(c).convertSRGBToLinear().multiplyScalar(1.7);break}
+     if(m.a){if(STK_DECAL.test(n)){o.transparent=true;o.depthWrite=false;o.polygonOffset=true;o.polygonOffsetFactor=-2;o.polygonOffsetUnits=-2;o.side=T.DoubleSide;o.alphaTest=.05}else if(/Glass|Bottle/.test(n)){o.transparent=true;o.opacity=.45;o.depthWrite=false}else{o.alphaTest=.4;o.side=T.DoubleSide}}
+     if(/Lamp/.test(n)){o.emissive=new T.Color(0xfff0d0);o.emissiveMap=tx;o.emissiveIntensity=.5}}
+   else if(/Glass/.test(n)){o.color=new T.Color('#9fc4d6').convertSRGBToLinear();o.transparent=true;o.opacity=.28;o.depthWrite=false;o.roughness=.1}
+   else{let c='#8a8a8a';for(const r of STK_RULE)if(r[0].test(n)){if(typeof r[2]==='string'&&r[2][0]==='#')c=r[2];else c={concrete:'#8f8f8a',asphalt:'#3c3d40',brick:'#8a4a3a'}[r[2]]||c;break}o.color=new T.Color(c).convertSRGBToLinear()}
+   return new T.MeshStandardMaterial(o)}
+ function stkReal(w){const{j,b}=STK.data,tl=new T.TextureLoader(),mats=j.mats.map(m=>stkRealMat(m,tl)),two=mats.map(()=>null),by=j.meshes.map(()=>[[],[]]),M4=new T.Matrix4();
+   for(const B of j.inst){const det=B[1]*(B[5]*B[9]-B[6]*B[8])-B[2]*(B[4]*B[9]-B[6]*B[7])+B[3]*(B[4]*B[8]-B[5]*B[7]);by[B[0]][det<0?1:0].push(B)}
+   for(const m of w.stkStand||[]){w.scene.remove(m);m.geometry.dispose()}w.stkStand=[];let tris=0;
+   j.meshes.forEach((me,k)=>{if(!by[k][0].length&&!by[k][1].length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(b,me.p,me.v*3),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(b,me.u,me.v*2),2));
+     const src=me.w===4?new Uint32Array(b,me.x,me.i):new Uint16Array(b,me.x,me.i),ix=new (me.w===4?Uint32Array:Uint16Array)(me.i);/* the up axis was swapped on the way in, which turns every triangle over */for(let i=0;i<me.i;i+=3){ix[i]=src[i];ix[i+1]=src[i+2];ix[i+2]=src[i+1]}
+     g.setIndex(new T.BufferAttribute(ix,1));me.g.forEach((gr,gi)=>g.addGroup(gr[1],gr[2],gi));g.computeVertexNormals();g.computeBoundingSphere();const flat=STK_FLAT.test(me.n),cast=me.i/3<=700&&!flat&&!/Vista|Grass|Trash/.test(me.n);
+     for(const side of [0,1]){const L=by[k][side];if(!L.length)continue;const mm=me.g.map(gr=>{if(!side)return mats[gr[0]];if(!two[gr[0]]){two[gr[0]]=mats[gr[0]].clone();two[gr[0]].side=T.DoubleSide}return two[gr[0]]}),im=new T.InstancedMesh(g,mm,L.length);
+       L.forEach((B,i)=>{const s=flat?8:1;M4.set(B[1]*s,B[2],B[3],B[10],B[4]*s,B[5],B[6],B[11],B[7]*s,B[8],B[9],B[12],0,0,0,1);im.setMatrixAt(i,M4)});im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;im.castShadow=cast;im.receiveShadow=!flat;w.scene.add(im);tris+=me.i/3*L.length}});
+   w.stk.real=true;w.stk.tris=tris}
+ MAPS['arena-stockpile']=function(w){seed=733;const D=STOCK;w.stkStand=[];lighting(w,{key:'city',sun:[.45,.8,.3],top:'#5b8fc7',hor:'#d9dde0',sunCol:0xfff2dc,sunI:1.25,hemiTop:0xdfe6ee,hemiBot:0x6e6a62,hemi:.85,fog:'#b9c4cc',density:.0035,shadowR:55});w.bound=120;
   const mats=D.mats.map(stkMat),acc=mats.map(()=>({p:[],i:[],n:[],u:[]})),c8=new Float64Array(24);let nCol=0;
   const corners=(B,cx,cy,cz,hx,hy,hz)=>{for(let k=0;k<8;k++){const x=cx+(k&4?hx:-hx),y=cy+(k&2?hy:-hy),z=cz+(k&1?hz:-hz);c8[k*3]=B[1]*x+B[2]*y+B[3]*z+B[10];c8[k*3+1]=B[4]*x+B[5]*y+B[6]*z+B[11];c8[k*3+2]=B[7]*x+B[8]*y+B[9]*z+B[12]}};
   const aabb=()=>{let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(let k=0;k<24;k+=3){const x=c8[k],y=c8[k+1],z=c8[k+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z}return[x0,x1,y0,y1,z0,z1]};
@@ -412,15 +446,15 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
     if(!b.length)continue;const big=X1-X0>3.2||Z1-Z0>3.2||Y1-Y0>4;
     if(!big){if(Math.max(X1-X0,Y1-Y0,Z1-Z0)>.3)col([X0,X1,Y0,Y1,Z0,Z1],metal)}
     else for(let k=0;k<b.length;k+=8){if(mats[b[k+1]].thin&&false)continue;colPart(B,b[k+2],b[k+3],b[k+4],b[k+5]/2,b[k+6]/2,b[k+7]/2,mats[b[k+1]].metal)}}
-  mats.forEach((mt,i)=>{const a=acc[i];if(!a.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(a.p),3));
+  if(STK.state!==2)mats.forEach((mt,i)=>{const a=acc[i];if(!a.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(a.p),3));
     if(a.n.length){g.setAttribute('normal',new T.BufferAttribute(new Float32Array(a.n),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(a.u),2))}else g.setIndex(new T.BufferAttribute(new Uint32Array(a.i),1));
-    g.computeBoundingSphere();const m=new T.Mesh(g,mt.m);m.castShadow=!!mt.sh;m.receiveShadow=true;w.scene.add(m)});
+    g.computeBoundingSphere();const m=new T.Mesh(g,mt.m);m.castShadow=!!mt.sh;m.receiveShadow=true;w.scene.add(m);w.stkStand.push(m)});
   /* ladders: the four spots Pavlov marks; hold forward against one to climb */
   for(const[x,y,z]of STK_LAD){for(const s of [-.22,.22])w.box(x+s,y+2.4,z,.05,4.8,.05,M.steel,{col:false});for(let k=0;k<12;k++)w.box(x,y+.3+k*.4,z,.44,.04,.04,M.steel,{col:false})}
   w.anim.push(()=>{if(G.dead||!G.keys.KeyW)return;for(const[x,y,z]of STK_LAD)if(Math.hypot(P.pos.x-x,P.pos.z-z)<.85&&P.pos.y<y+4.6&&P.pos.y>y-1.2){P.vy=3.1;P.onGround=false}});
   /* a glass box high over the middle for whoever is out of the round */const sx=2,sy=17,sz=12;w.box(sx,sy,sz,7,.2,7,M.glass,{});for(const s of [-1,1]){w.box(sx+s*3.5,sy+1.3,sz,.15,2.6,7,M.glass,{});w.box(sx,sy+1.3,sz+s*3.5,7,2.6,.15,M.glass,{})}
   w.snd={sites:{A:{x:-1.1,z:-16.6,r:4.5},A2:{x:15.9,z:-12.9,r:2.6},B:{x:13.55,z:39.65,r:3.6},B2:{x:13.6,z:47.2,r:2.6}},att:{x:-59.4,z:-7.6,yaw:-Math.PI/2},def:{x:34.3,z:-12.4,yaw:Math.PI/2},spec:{x:sx,y:sy+.15,z:sz}};
-  w.stk={col:nCol};w.spawnAt.set(-59.4,0,-7.6);w.later.push(()=>{try{postBuild(w)}catch(e){}})};
+  w.stk={col:nCol};if(STK.state===2)stkReal(w);else stkLoad().then(()=>{if(STK.state===2&&W===w&&!w.stk.real)try{stkReal(w)}catch(e){console.error(e)}});w.spawnAt.set(-59.4,0,-7.6);w.later.push(()=>{try{postBuild(w)}catch(e){}})};
  {const _sp=duelSpot;duelSpot=function(i){return W&&W.snd?(i?W.snd.def:W.snd.att):_sp(i)}}}
 const sndRole=()=>(SDM.att==='host')===!!DUEL.host?'att':'def';
 function sndBar(k,txt){let e=SDM.bar;if(!e){e=SDM.bar=document.createElement('div');e.style.cssText='position:fixed;left:50%;top:64%;transform:translateX(-50%);width:260px;z-index:6;pointer-events:none;font:600 13px system-ui,sans-serif;color:#fff;text-align:center;text-shadow:0 1px 3px #000';e.innerHTML='<div data-t></div><div style="height:8px;margin-top:5px;background:rgba(0,0,0,.55);border-radius:4px;overflow:hidden"><div data-b style="height:100%;width:0;background:#ffb21e"></div></div>';document.body.appendChild(e)}
@@ -462,7 +496,7 @@ if(typeof DUEL!=='undefined'){DUEL.mode='duel';
        if(m.t==='br'){if(!DUEL.host&&(m.w==='att'||m.w==='def')&&typeof m.why==='string')sndEnd(m.w,m.why);return}
        if(m.t==='h'&&(SDM.phase==='end'||SDM.dead))return}}
    return _dd(m)};
- const _dp=duelPanel;duelPanel=function(){_dp();const p=$('duelPanel'),row=p&&p.querySelector('#duelMaps');if(!row||p.querySelector('#duelMode'))return;const d=document.createElement('div');d.innerHTML='<h3>Mode</h3><div class="row" id="duelMode"><button class="big" data-k="duel">Duel</button><button class="big" data-k="snd">Search &amp; destroy</button></div><p id="duelModeTip" style="opacity:.75;max-width:640px;margin:6px 0 0"></p>';
+ const _dp=duelPanel;duelPanel=function(){_dp();try{stkLoad()}catch(e){}const p=$('duelPanel'),row=p&&p.querySelector('#duelMaps');if(!row||p.querySelector('#duelMode'))return;const d=document.createElement('div');d.innerHTML='<h3>Mode</h3><div class="row" id="duelMode"><button class="big" data-k="duel">Duel</button><button class="big" data-k="snd">Search &amp; destroy</button></div><p id="duelModeTip" style="opacity:.75;max-width:640px;margin:6px 0 0"></p>';
    row.parentNode.insertBefore(d,row.previousElementSibling);const set=k=>{DUEL.mode=k;for(const b of d.querySelectorAll('button'))b.classList.toggle('on',b.dataset.k===k);$('duelModeTip').textContent=k==='snd'?'Played on the Stockpile warehouse map whatever arena is picked below. The attacker plants at A or B (hold E, 3 s); the defender defuses (hold E, 5 s). One life a round, sides swap every two rounds, first to five. The host chooses the mode.':'A straight fight in the arena picked below. First to five rounds.'};
    for(const b of d.querySelectorAll('button'))b.onclick=()=>set(b.dataset.k);set(DUEL.mode||'duel')};
  const _up=update;update=function(dt){_up(dt);try{sndTick(dt)}catch(e){}};
