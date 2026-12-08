@@ -226,12 +226,17 @@ function dropFit(p){const m=p.mesh,u=m.userData;if(u.hl===undefined){const q=m.q
 const BBX={balls:[],cur:null};
 function bbAdopt(){if(BB.ball&&BB.ball.parent&&!BBX.balls.some(o=>o.m===BB.ball))BBX.balls.push(BBX.cur={m:BB.ball,v:BB.vel,home:BB.home||BB.ball.position.clone()})}
 function bbUse(o){BB.ball=o.m;BB.vel=o.v;BB.home=o.home;BB.idle=0;BBX.cur=o}
-function bbNew(x,y,z){bbAdopt();const b=new T.Mesh(new T.SphereGeometry(.122,20,14),new T.MeshStandardMaterial({map:bbTex(),roughness:.85}));b.castShadow=true;b.position.set(x,y,z);W.scene.add(b);const o={m:b,v:V3(),home:V3(x,y,z)};BBX.balls.push(o);if(!BB.ball||!BB.ball.parent)bbUse(o);return o}
+function bbNew(x,y,z){bbAdopt();const b=new T.Mesh(new T.SphereGeometry(.122,20,14),new T.MeshStandardMaterial({map:bbTex(),roughness:.85}));b.castShadow=true;b.position.set(x,y,z);W.scene.add(b);const o={m:b,v:V3(),home:V3(x,y,z),spawned:true};BBX.balls.push(o);if(!BB.ball||!BB.ball.parent)bbUse(o);return o}
 function bbHoopNew(x,z,sd){const g=new T.Group(),add=(geo,mat,px,py,pz,rx=0)=>{const m=new T.Mesh(geo,mat);m.position.set(px,py,pz);m.rotation.x=rx;m.castShadow=true;g.add(m);return m},wh=flat('#f2f2f2',.6),or=flat('#e2571c',.5,.4);
   add(new T.CylinderGeometry(.07,.09,3.3,12),M.steel,x+sd*1.0,1.65,z);add(new T.BoxGeometry(.78,.09,.09),M.steel,x+sd*.64,3.05,z);add(new T.BoxGeometry(.05,1.15,1.75),wh,x+sd*.275,3.1,z);add(new T.BoxGeometry(.052,.48,.62),or,x+sd*.272,2.92,z).scale.set(1,1,1);
   add(new T.BoxGeometry(.054,.42,.56),wh,x+sd*.27,2.92,z);add(new T.TorusGeometry(.23,.013,8,24),or,x,2.7,z,Math.PI/2);add(new T.BoxGeometry(.4,.08,.6),M.concrete,x+sd*1.0,.04,z);
-  const n=new T.Mesh(new T.CylinderGeometry(.23,.13,.42,12,3,true),new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.75}));n.position.set(x,2.49,z);g.add(n);W.scene.add(g);W.collide(x+sd*1.0,1.65,z,.2,3.3,.2,true);
-  BB.hoops.push({x,y:2.7,z,sd,bx:x+sd*.25,net:n})}
+  const n=new T.Mesh(new T.CylinderGeometry(.23,.13,.42,12,3,true),new T.MeshBasicMaterial({color:0xffffff,wireframe:true,transparent:true,opacity:.75}));n.position.set(x,2.49,z);g.add(n);W.scene.add(g);const col=W.collide(x+sd*1.0,1.65,z,.2,3.3,.2,true);
+  BB.hoops.push({x,y:2.7,z,sd,bx:x+sd*.25,net:n,spawned:true,g,col})}
+/* "Clear spawned things" takes the balls and hoops you placed with it; a court that came with the map stays */
+function bbClear(){try{for(let i=BB.hoops.length-1;i>=0;i--){const h=BB.hoops[i];if(!h.spawned)continue;if(h.g)W.scene.remove(h.g);if(h.col){h.col.dead=true;h.col.y0=-60;h.col.y1=-59}BB.hoops.splice(i,1)}
+    const gone=BBX.balls.filter(o=>o.spawned);for(const o of gone){W.scene.remove(o.m);if(o.m.geometry)o.m.geometry.dispose()}BBX.balls=BBX.balls.filter(o=>!o.spawned);
+    if(gone.some(o=>o.m===BB.ball)){BB.held=false;BB.shot=false;BBX.cur=null;if(BBX.balls.length)bbUse(BBX.balls[0])}}catch(e){console.warn('bbClear',e)}}
+addEventListener('click',e=>{const t=e.target;if(t&&t.closest&&t.closest('[data-c]'))bbClear()},true);
 function bbMini(o,dt){const p=o.m.position,v=o.v,r=.122,g0=W.ground(p.x,p.z,p.y+.25,r);if(v.lengthSq()<1e-4&&p.y<=g0+r+.003)return;v.y-=9.8*dt;const nx=p.x+v.x*dt,nz=p.z+v.z*dt;if(W.blocked(nx,nz,p.y-r,r*2,r)){v.x*=-.55;v.z*=-.55}else{p.x=nx;p.z=nz}
   let ny=p.y+v.y*dt;const gy=W.ground(p.x,p.z,p.y+.25,r);if(ny-r<gy){ny=gy+r;if(v.y<-1.1){v.y=-v.y*.74;v.x*=.86;v.z*=.86}else{v.y=0;const f=Math.max(0,1-dt*1.6);v.x*=f;v.z*=f;if(Math.hypot(v.x,v.z)<.03)v.set(0,0,0)}}p.y=ny;
   if(!P.car){const dx=p.x-P.pos.x,dz=p.z-P.pos.z,d=Math.hypot(dx,dz);if(d<.42&&p.y-P.pos.y<1){const k=d||1;v.x+=dx/k*2.2;v.z+=dz/k*2.2;v.y=Math.max(v.y,1.2)}}}
