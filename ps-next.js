@@ -340,7 +340,7 @@ MAPS.bhop=function(w){seed=517;lighting(w,{key:'city',sun:[.25,.5,.6],top:'#1c24
     p=endC.clone()}
   B(0,10,5.2,5,1.2,.2,neon[0],nc);w.spawnAt.set(0,3,1)};
 /* the buttons, and the rules of a run */
-try{const box=$('maps');if(box)for(const[n,l]of [['surf','surf'],['bhop','bhop']]){const b=document.createElement('button');b.className='big';b.textContent=l;b.title=n==='surf'?'Surf · Skyline Drop':'Bhop · Back Alley Run';b.onclick=()=>{A.init();startSandbox(n)};box.insertBefore(b,box.querySelector('p'))}if(box){const b=document.createElement('button');b.className='big';b.textContent='Surf / bhop times';b.onclick=()=>runBoard();box.insertBefore(b,box.querySelector('p'))}}catch(e){}
+try{const box=$('maps');if(box)for(const[n,l]of [['surf','surf'],['bhop','bhop'],['arena-stockpile','stockpile']]){const b=document.createElement('button');b.className='big';b.textContent=l;b.title=n==='surf'?'Surf · Skyline Drop':n==='bhop'?'Bhop · Back Alley Run':'Stockpile · free roam';b.onclick=()=>{A.init();startSandbox(n)};box.insertBefore(b,box.querySelector('p'))}if(box){const b=document.createElement('button');b.className='big';b.textContent='Surf / bhop times';b.onclick=()=>runBoard();box.insertBefore(b,box.querySelector('p'))}}catch(e){}
 function runReset(R,full){const s=full||R.cp<0?R.start:R.cps[R.cp];if(!s)return;P.pos.set(s.x,s.y+.05,s.z);P.vx=P.vz=P.vy=0;P.yaw=-s.yaw;P.pitch=0;P.onGround=true;if(full){R.cp=-1;R.t=0;R.going=false;R.done=false}}
 function runTick(R,dt){const p=P.pos,S=R.start;if(!S)return;if(!R.clr){R.clr=true;/* nobody to shoot here: the practice dummies stay home */try{for(const h of W.humans.slice())if(h.kind==='dummy')removeHuman(h)}catch(e){}}const ds=Math.hypot(p.x-S.x,p.z-S.z);
   if(!R.done){if(!R.going&&ds>S.r+.2&&(R.cp>=0||p.y<S.y+3)){R.going=true;if(R.cp<0)R.t=0}if(R.going)R.t+=dt;
@@ -398,7 +398,7 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
     if(k==='a')return{m:new T.MeshStandardMaterial({color:new T.Color(r[2]).convertSRGBToLinear(),transparent:true,opacity:.32,roughness:.6,metalness:.5,side:T.DoubleSide,depthWrite:false,flatShading:true}),thin:true};
     if(k==='e')return{m:new T.MeshStandardMaterial({color:0xffffff,emissive:new T.Color(r[2]),emissiveIntensity:.9,flatShading:true})};
     return{m:flat(r[2],r[3]==null?.7:r[3],r[4]||0,{flatShading:true}),metal:(r[4]||0)>.35}}}
- const STK_Q=[[5,4,6,7],[0,1,3,2],[3,7,6,2],[0,4,5,1],[1,5,7,3],[4,0,2,6]],STK_LAD=[[13.38,.64,-13.4],[-9.48,.84,-44.69],[17.5,1,-2.93],[14.93,1,-7.45]];
+ const STK_Q=[[5,4,6,7],[0,1,3,2],[3,7,6,2],[0,4,5,1],[1,5,7,3],[4,0,2,6]];
  /* the real thing: the map's own meshes and textures (stockpile/map.json, map.bin, tex/), drawn as instances. They load in the background;
     until they are in (or if they are missing) the box stand-ins above are shown. Collision is the same either way. */
  const STK={state:0,p:null,data:null};
@@ -458,9 +458,6 @@ if(typeof ARENA!=='undefined'){ARENA.stockpile=Object.assign({},ARENA.warehouse)
   if(STK.state!==2)mats.forEach((mt,i)=>{const a=acc[i];if(!a.p.length)return;const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(a.p),3));
     if(a.n.length){g.setAttribute('normal',new T.BufferAttribute(new Float32Array(a.n),3));g.setAttribute('uv',new T.BufferAttribute(new Float32Array(a.u),2))}else g.setIndex(new T.BufferAttribute(new Uint32Array(a.i),1));
     g.computeBoundingSphere();const m=new T.Mesh(g,mt.m);m.castShadow=!!mt.sh;m.receiveShadow=true;w.scene.add(m);w.stkStand.push(m)});
-  /* ladders: the four spots Pavlov marks; hold forward against one to climb */
-  for(const[x,y,z]of STK_LAD){for(const s of [-.22,.22])w.box(x+s,y+2.4,z,.05,4.8,.05,M.steel,{col:false});for(let k=0;k<12;k++)w.box(x,y+.3+k*.4,z,.44,.04,.04,M.steel,{col:false})}
-  w.anim.push(()=>{if(G.dead||!G.keys.KeyW)return;for(const[x,y,z]of STK_LAD)if(Math.hypot(P.pos.x-x,P.pos.z-z)<.85&&P.pos.y<y+4.6&&P.pos.y>y-1.2){P.vy=3.1;P.onGround=false}});
   /* a glass box high over the middle for whoever is out of the round */const sx=2,sy=17,sz=12;w.box(sx,sy,sz,7,.2,7,M.glass,{});for(const s of [-1,1]){w.box(sx+s*3.5,sy+1.3,sz,.15,2.6,7,M.glass,{});w.box(sx,sy+1.3,sz+s*3.5,7,2.6,.15,M.glass,{})}
   w.snd={sites:{A:{x:-1.1,z:-16.6,r:4.5},A2:{x:15.9,z:-12.9,r:2.6},B:{x:13.55,z:39.65,r:3.6},B2:{x:13.6,z:47.2,r:2.6}},att:{x:-59.4,z:-7.6,yaw:-Math.PI/2},def:{x:34.3,z:-12.4,yaw:Math.PI/2},spec:{x:sx,y:sy+.15,z:sz}};
   w.stk={col:nCol};if(STK.state===2)stkReal(w);else stkLoad().then(()=>{if(STK.state===2&&W===w&&!w.stk.real)try{stkReal(w)}catch(e){console.error(e)}});w.spawnAt.set(-59.4,0,-7.6);w.later.push(()=>{try{postBuild(w)}catch(e){}})};
