@@ -51,10 +51,10 @@ Everybody finds their way with A* pathfinding over a fine grid, so people go thr
 
 Two timed courses of our own sit with the sandbox maps:
 
-- **surf** (Skyline Drop): eight ramps over the sea. Drop onto a ramp face and hold the strafe key that points into it; gravity does the rest. While you are on a ramp and not steering off it, the game holds you on the face.
-- **bhop** (Back Alley Run): four legs of blocks down a brick alley, each leg with wider gaps than the last. Hold jump to keep your speed, strafe in the air to gain more.
+- **surf** (Skyline Drop): four stages high over the sea, each starting from a pad that is also a checkpoint. Stages one and two are wide ramps. Stage three is tech: short narrow ramps set left and right of the line, so every one is a transfer. Stage four is a run-up, a three-quarter spiral ridden on its inside face, a long thin ramp and a big drop onto the last one. The physics follow Source: nothing holds you on a ramp, you stay on by holding the strafe key that points into it and steer with the mouse. Each ramp is a solid wedge, so getting close to the ridge no longer throws you over it.
+- **bhop** (Back Alley Run): four legs of blocks down a brick alley, each leg with wider gaps than the last, with a signed finish platform at the end. Hold jump to keep your speed, strafe in the air to gain more.
 
-Both runs are timed from leaving the first pad. Reaching the last platform ends the level and opens a leaderboard for that map (shared online board, fastest first), with Run again and Main menu. The boards are also under **Surf / bhop times** in the map menu.
+Both runs are timed from leaving the first pad. The finish only counts if you touched every checkpoint on the way, so it cannot be reached by dropping from the start. The pause menu on these maps has Restart run, Last checkpoint and Leaderboard. Reaching the last platform ends the level and opens a leaderboard for that map (shared online board, fastest first), with Run again and Main menu. The boards are also under **Surf / bhop times** in the map menu.
 
 Both have checkpoints, put you back at the last one when you fall, keep your best time in the browser, and restart on Backspace.
 
